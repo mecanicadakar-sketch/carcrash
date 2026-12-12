@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Car Crash · Presupuestos</title>
+<link rel="icon" href="favicons/favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="favicons/favicon-32x32.png">
+<link rel="apple-touch-icon" href="favicons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>body{margin:0}[hidden]{display:none!important}
+/* hoja de taller: auto a la izquierda, detalle y total a la derecha */
+:root{--bg:#eceef1;--sheet:#fff;--fg:#1b2027;--mut:#626b76;--line:#d5d9df;--acc:#c8141c;--on:#fff;--bad:#b3261e;--d:"Barlow Condensed",sans-serif;--b:"Barlow",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13161a;--sheet:#1c2127;--fg:#e8ebef;--mut:#99a2ad;--line:#333b45;--acc:#ff5a5f;--on:#1a0305;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#13161a;--sheet:#1c2127;--fg:#e8ebef;--mut:#99a2ad;--line:#333b45;--acc:#ff5a5f;--on:#1a0305;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--b);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 96px}
+.wrap{width:100%;max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+h1,h2,h3{font-family:var(--d);margin:0;line-height:1.1;text-wrap:balance}
+h2{font-size:1.3rem}.brand{background:#fff;border-radius:8px;padding:6px 10px;width:min(360px,100%);margin-bottom:6px}.brand img{display:block;width:100%}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
+.mut{color:var(--mut);font-size:.875rem}
+nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line)}
+nav button{border:0;background:none;border-radius:0;padding:10px 12px;font:600 1.05rem var(--d);color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-weight:500}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--on)}
+button.x{border:0;background:none;color:var(--bad);padding:6px 8px}
+input,select,textarea{width:100%;background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
+label{display:grid;gap:3px;font-size:.8rem;color:var(--mut);min-width:0}
+label input,label select,label textarea{font-size:1rem;color:var(--fg)}
+section.sh{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:10px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#fff;border-radius:6px}
+svg{display:block;width:100%;height:auto}
+polygon{fill:transparent;stroke:transparent;stroke-width:1.5;cursor:pointer;outline:none}
+polygon:hover,polygon:focus-visible{fill:rgba(20,98,196,.25);stroke:#1462c4}
+polygon.has{fill:rgba(20,98,196,.45);stroke:#0b3f85}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font-size:.85rem;padding:5px 10px;border-radius:99px}
+.chips button.has{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.part{border-bottom:1px solid var(--line);padding-bottom:8px}
+.part h3{font-size:1.1rem;display:flex;justify-content:space-between;gap:8px}
+.part h3 button{font:600 1.1rem var(--d);background:none;border:0;padding:0;text-align:left;color:var(--acc)}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:.93rem}
+.row span:last-child,.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot{display:flex;justify-content:space-between;align-items:baseline;font:700 1.9rem var(--d);border-top:3px solid var(--fg);padding-top:8px;gap:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--sheet);color:var(--fg);width:min(540px,calc(100vw - 24px));max-height:88vh;padding:0}
+dialog::backdrop{background:rgba(5,10,18,.55)}
+.dh,.df{position:sticky;background:var(--sheet);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:1}
+.dh{top:0;border-bottom:1px solid var(--line)}.df{bottom:0;border-top:1px solid var(--line)}
+.db{padding:12px 14px;display:grid;gap:6px}
+.work{display:grid;grid-template-columns:auto minmax(0,1fr) 130px;gap:8px;align-items:center}
+.work label{display:block;color:var(--fg);font-size:.95rem}
+.work input[inputmode]{text-align:right;font-variant-numeric:tabular-nums}
+.price{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px;align-items:center}
+.price input[inputmode]{text-align:right}
+#send{display:block;text-align:center;text-decoration:none;font-weight:600;background:#0f7a3d;color:#fff;border-radius:6px;padding:11px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:20;max-width:90vw}
+.fotos{display:flex;flex-wrap:wrap;gap:8px}.fotos figure{margin:0;display:grid;gap:2px;justify-items:center}.fotos img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.brand img{max-height:200px;object-fit:contain}
+#login,#blocked{width:min(380px,100%);margin:6vh auto;display:grid;gap:12px}#login img,#blocked img{background:#fff;border-radius:8px;padding:8px;width:100%}
+.err{color:var(--bad);min-height:1.4em}
+</style></head><body>
+<div id="login" hidden><img src="logo.jpg" alt="Car Crash Chapa y Pintura">
+ <form id="fLogin" class="wrap"><label>Email<input id="lEmail" type="email" required autocomplete="username"></label><label>Clave<input id="lPass" type="password" required autocomplete="current-password"></label><button class="pri">Ingresar</button></form>
+ <div class="err" id="lErr" role="alert"></div><div class="mut">¿No tenés acceso? Pedíselo al administrador.</div></div>
+<div id="blocked" hidden><img src="logo.jpg" alt="Car Crash Chapa y Pintura"><h2>Acceso no habilitado</h2><div id="bMsg"></div><button id="bOut">Cerrar sesión</button></div>
+<div class="wrap" id="app" hidden>
+<header>
+ <div><h1 class="brand"><img id="logo" src="logo.jpg" alt="Car Crash Chapa y Pintura"></h1><h1 id="tName" hidden></h1><div class="mut" id="tSub">Completá teléfono y dirección en la pestaña Taller.</div></div>
+ <div class="acts"><span class="mut" id="sync" aria-live="polite"></span><button id="out">Cerrar sesión</button></div>
+</header>
+<nav role="tablist" id="nav"></nav>
+
+<main id="v-hoja" class="wrap">
+ <section class="sh"><h2>Cliente y vehículo</h2><div class="fields" id="fData"></div></section>
+ <div class="cols">
+  <section class="sh">
+   <h2>Tocá la pieza dañada</h2>
+   <div class="stage"><svg id="car" viewBox="0 0 631 486"><image href="auto.jpg" width="631" height="486"/></svg></div>
+   <div class="mut" id="hover">Las piezas cargadas quedan pintadas de azul.</div>
+   <div class="mut">Otras piezas y accesorios que no se ven en el dibujo:</div>
+   <div class="chips" id="chips"></div>
+  </section>
+  <section class="sh">
+   <h2>Detalle del presupuesto</h2>
+   <div id="detail" class="wrap"></div>
+   <label>Descuento (Gs.)<input id="desc" inputmode="numeric" placeholder="0"></label>
+   <div class="tot"><span>Total</span><span class="num" id="total">Gs. 0</span></div>
+   <label>Observaciones<textarea id="obs" rows="2"></textarea></label>
+   <div class="mut">Fotos del daño</div>
+   <div class="fotos" id="fotos"></div>
+   <label>Agregar fotos<input id="foto" type="file" accept="image/*" multiple></label>
+   <label>Número de WhatsApp del destinatario<input id="wa" type="tel" inputmode="tel" placeholder="0981 123 456"></label>
+   <a id="send" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+   <div class="acts">
+    <button class="pri" id="save">Guardar presupuesto</button>
+    <button id="copy">Copiar para WhatsApp</button>
+    <button id="png">Descargar imagen</button>
+    <button id="nuevo">Nuevo</button>
+   </div>
+   <textarea id="fallback" rows="8" hidden readonly></textarea>
+  </section>
+ </div>
+</main>
+
+<main id="v-precios" hidden>
+ <section class="sh"><h2>Precios fijos</h2><div class="mut">Los valores iniciales son de ejemplo. Cambialos por los de tu taller. Se completan solos al marcar un trabajo.</div>
+ <h3>Trabajos</h3><div id="pJobs" class="wrap"></div><div><button data-add="jobs">Agregar trabajo</button></div>
+ <h3>Accesorios y repuestos</h3><div id="pAcc" class="wrap"></div><div><button data-add="acc">Agregar accesorio</button></div></section>
+</main>
+
+<main id="v-taller" hidden>
+ <section class="sh"><h2>Datos del taller</h2><div class="mut">Salen en el encabezado del presupuesto.</div><div class="fields" id="fShop"></div>
+ <label>Logo de tu taller<input id="logoFile" type="file" accept="image/*"></label><div><button id="logoDel">Volver al logo original</button></div></section>
+ <section class="sh"><h2>Cambiar mi clave</h2><form id="fPass" class="fields"><label>Clave nueva (8 o más)<input id="newPass" type="password" minlength="8" required autocomplete="new-password"></label><div><button class="pri">Cambiar clave</button></div></form></section>
+</main>
+
+<main id="v-lista" hidden>
+ <section class="sh"><h2>Presupuestos guardados</h2><div id="saved" class="wrap"></div></section>
+</main>
+
+<main id="v-admin" hidden class="wrap">
+ <section class="sh"><h2>Dar de alta un taller</h2>
+  <form id="fNew" class="fields">
+   <label>Nombre del taller<input id="nNombre" required></label>
+   <label>Email de acceso<input id="nEmail" type="email" required autocomplete="off"></label>
+   <label>Clave inicial (8 o más)<input id="nClave" minlength="8" required autocomplete="off"></label>
+   <label>Vence (opcional)<input id="nVence" type="date"></label>
+   <div><button class="pri">Crear taller</button></div>
+  </form><div class="mut" id="nMsg" role="status"></div></section>
+ <section class="sh"><h2>Talleres</h2><div id="talleres" class="wrap"></div></section>
+</main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+ <div class="dh"><h2 id="dTitle"></h2><button id="dClose" aria-label="Cerrar">✕</button></div>
+ <div class="db" id="dBody"></div>
+ <div class="df"><strong class="num" id="dSum"></strong><span class="acts"><button class="x" id="dDel">Quitar pieza</button><button class="pri" id="dOk">Guardar pieza</button></span></div>
+</dialog>
+<div id="toast" hidden role="status"></div>
+
+<script src="supabase.js"></script><script src="config.js"></script><script src="app.js"></script></body></html>
