@@ -223,9 +223,9 @@ async function otPersist(){const c=clone(ot);delete c.numero;
 $("#otSave").onclick=async e=>{const b=e.target;if(!ot.data.cliente&&!ot.data.chapa)return toast("Cargá al menos el cliente o la chapa.");if(otVacia(ot))return toast("Marcá una pieza o escribí las instrucciones del trabajo.");
  b.disabled=true;const c=await otPersist();b.disabled=false;if(!c)return toast("No se pudo guardar la orden. Revisá la conexión.");
  ot=freshOT();otDraft();$("#otFrom").value="";otForm();otList();list();plates();
- $("#otOkTxt").textContent="Orden "+codigo(c)+" guardada";$("#otOk").hidden=false;$("#otOkPdf").onclick=()=>otPdf(c);$("#otOkVer").onclick=()=>otAbrir(c);$("#otOk").scrollIntoView({block:"nearest"})};
-$("#otNuevo").onclick=e=>{if(!seguro(e.target,"Nueva orden"))return;ot=freshOT();otDraft();$("#otFrom").value="";otForm();$("#otOk").hidden=true};
-function otAbrir(x){ot=clone(x);otDraft();$("#otFrom").value="";otForm();$("#otOk").hidden=true;$("#v-ordenes").scrollIntoView()}
+ toast("Orden "+codigo(c)+" guardada")};
+$("#otNuevo").onclick=e=>{if(!seguro(e.target,"Nueva orden"))return;ot=freshOT();otDraft();$("#otFrom").value="";otForm()};
+function otAbrir(x){ot=clone(x);otDraft();$("#otFrom").value="";otForm();$("#v-ordenes").scrollIntoView()}
 $("#otBuscar").oninput=$("#otFiltro").onchange=()=>otList();
 function otList(){const box=$("#otSaved");box.replaceChildren();if(!ordenes.length){box.append(el("div","mut","Las órdenes que guardes aparecen acá."));return}
  const f=$("#otBuscar").value.trim().toLowerCase(),est=$("#otFiltro").value,d=f.replace(/^ot-?\s*/,"");
@@ -297,7 +297,7 @@ $("#fNew").onsubmit=async e=>{e.preventDefault();const msg=$("#nMsg"),btn=e.subm
 
 /* ---------- sesión ---------- */
 const show=id=>{for(const k of ["login","blocked","mfa","app"])$("#"+k).hidden=k!==id};
-function reset(){clearTimeout(cfgT);dirty=false;uid=null;who=null;admin=false;factor=null;vence=null;plan=null;cfg=clone(DEF);q=fresh();saved=[];ot=freshOT();ordenes=[];$("#otOk").hidden=$("#otFalta").hidden=true;$("#otBuscar").value=$("#otFrom").value="";$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
+function reset(){clearTimeout(cfgT);dirty=false;uid=null;who=null;admin=false;factor=null;vence=null;plan=null;cfg=clone(DEF);q=fresh();saved=[];ot=freshOT();ordenes=[];$("#otFalta").hidden=true;$("#otBuscar").value=$("#otFrom").value="";$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
 function blocked(m){$("#bMsg").textContent=m;show("blocked")}
 /* segundo paso del administrador: código de una app de autenticación (TOTP) */
 let factor=null;
