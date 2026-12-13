@@ -72,14 +72,30 @@ a.btn.wa{background:#0f7a3d;border-color:#0f7a3d;color:#fff;align-self:end}
 .flyer{display:block;width:100%;max-width:520px;margin:auto;border-radius:8px}
 button:disabled,input:disabled{opacity:.6;cursor:default}
 .brand img{max-height:200px;object-fit:contain}
-#login,#blocked{width:min(380px,100%);margin:6vh auto;display:grid;gap:12px}#login img,#blocked img{background:#fff;border-radius:8px;padding:8px;width:100%}
+#login,#blocked,#mfa{width:min(380px,100%);margin:6vh auto;display:grid;gap:12px}#mQr img{display:block;width:220px;margin:auto;background:#fff;padding:10px;border-radius:8px}#mQr{display:grid;gap:8px}#mKey{display:block;text-align:center;word-break:break-all}#mCode{text-align:center;font-size:1.6rem;letter-spacing:.3em}#login img,#blocked img{background:#fff;border-radius:8px;padding:8px;width:100%}
 .err{color:var(--bad);min-height:1.4em}
 #lErr:empty{display:none}#login .mut{text-align:center}
+.cel{display:none}
+/* celular */
+@media (max-width:600px){
+ body{padding-block:10px 80px}.wrap{gap:10px}
+ .brand{width:min(220px,100%);margin-bottom:4px}#tName{font-size:1.5rem}
+ nav{gap:0;justify-content:space-between}
+ nav button{padding:10px 3px;font-size:.92rem}
+ .cel{display:block}.chips.cel{display:flex}
+ .chips button{padding:9px 12px}
+ .price{grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--line);padding-bottom:8px}
+ .price input:first-child{grid-column:1/-1}
+}
 </style></head><body>
 <div id="login" hidden><img src="logo.jpg" alt="Car Crash Chapa y Pintura">
  <button class="pri" id="google" type="button">Ingresar con Google</button>
  <div class="err" id="lErr" role="alert"></div><div class="mut">¿No tenés acceso? Pedíselo al administrador.</div><a class="btn" href="?demo">Ver demostración y precios</a></div>
 <div id="blocked" hidden><img src="logo.jpg" alt="Car Crash Chapa y Pintura"><h2>Acceso no habilitado</h2><div id="bMsg"></div><button id="bOut">Cerrar sesión</button></div>
+<div id="mfa" hidden><h2>Verificación en dos pasos</h2>
+ <div id="mQr" hidden><div>1. Instalá <strong>Google Authenticator</strong> en tu celular.<br>2. Tocá <strong>+</strong> y escaneá este código.</div><img id="mImg" alt="Código QR para la app de autenticación"><div class="mut">¿No podés escanear? Cargá esta clave a mano:</div><code id="mKey"></code></div>
+ <form id="fMfa" class="wrap"><label>Código de 6 dígitos de la app<input id="mCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label><button class="pri">Verificar</button></form>
+ <div class="err" id="mErr" role="alert"></div><button id="mOut" type="button">Cerrar sesión</button></div>
 <div class="wrap" id="app" hidden>
 <header>
  <div><h1 class="brand"><img id="logo" src="logo.jpg" alt="Car Crash Chapa y Pintura"></h1><h1 id="tName" hidden></h1><div class="mut" id="tSub">Completá teléfono y dirección en la pestaña Taller.</div></div>
@@ -95,6 +111,8 @@ button:disabled,input:disabled{opacity:.6;cursor:default}
    <h2>Tocá la pieza dañada</h2>
    <div class="stage"><svg id="car" viewBox="0 0 631 486"><image href="auto.jpg" width="631" height="486"/></svg></div>
    <div class="mut" id="hover">Las piezas cargadas quedan pintadas de azul.</div>
+   <div class="mut cel">O elegí la pieza del auto por su nombre:</div>
+   <div class="chips cel" id="chipsAuto"></div>
    <div class="mut">Otras piezas y accesorios que no se ven en el dibujo:</div>
    <div class="chips" id="chips"></div>
   </section>

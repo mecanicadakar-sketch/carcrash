@@ -14,6 +14,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const ls={del(k){try{localStorage.removeItem(k)}catch{}},get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const fresh=()=>({id:"p"+Date.now(),data:{fecha:today()},items:{},desc:0,obs:""});
+const ADMIN="mecanicadakar@gmail.com";
 const DEMO=new URLSearchParams(location.search).has("demo");
 let cfg=clone(DEF), q=fresh(), saved=[], uid=null, who=null, admin=false, sb=null, vence=null, plan=null;
 
@@ -59,7 +60,9 @@ $("#dClose").onclick=()=>$("#dlg").close();
 
 /* dibujo */
 for(const p of PARTS){const g=document.createElementNS("http://www.w3.org/2000/svg","polygon");g.setAttribute("points",p.p);g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-label",p.n);g.dataset.id=p.id;g.onclick=()=>open_(p.id);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open_(p.id)}};g.onpointerenter=()=>$("#hover").textContent=p.n;const t=document.createElementNS(g.namespaceURI,"title");t.textContent=p.n;g.append(t);$("#car").append(g)}
-$("#chips").append(...EXTRA.map(([id,n])=>{const b=el("button",null,n);b.dataset.id=id;b.onclick=()=>open_(id);return b}));
+const chip=([id,n])=>{const b=el("button",null,n);b.type="button";b.dataset.id=id;b.onclick=()=>open_(id);return b};
+$("#chips").append(...EXTRA.map(chip));
+$("#chipsAuto").append(...PARTS.map(p=>chip([p.id,p.n])));
 
 function render(){$("#nro").textContent=nro(q)?"Presupuesto "+nro(q):"El número se asigna al guardar";document.querySelectorAll("[data-id]").forEach(e=>e.classList.toggle("has",!!q.items[e.dataset.id]));
  const d=$("#detail");d.replaceChildren();const ids=Object.keys(q.items);
@@ -188,13 +191,32 @@ $("#fNew").onsubmit=async e=>{e.preventDefault();const msg=$("#nMsg"),btn=e.subm
  msg.textContent="Taller autorizado. Ya puede entrar con Google usando "+email+".";form.reset();talleres()};
 
 /* ---------- sesión ---------- */
-const show=id=>{for(const k of ["login","blocked","app"])$("#"+k).hidden=k!==id};
-function reset(){clearTimeout(cfgT);dirty=false;uid=null;who=null;admin=false;vence=null;plan=null;cfg=clone(DEF);q=fresh();saved=[];$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
+const show=id=>{for(const k of ["login","blocked","mfa","app"])$("#"+k).hidden=k!==id};
+function reset(){clearTimeout(cfgT);dirty=false;uid=null;who=null;admin=false;factor=null;vence=null;plan=null;cfg=clone(DEF);q=fresh();saved=[];$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
 function blocked(m){$("#bMsg").textContent=m;show("blocked")}
+/* segundo paso del administrador: código de una app de autenticación (TOTP) */
+let factor=null;
+async function segundoPaso(){
+ const l=await sb.auth.mfa.listFactors();if(l.error)return blocked("No se pudo conectar. Recargá la página.");
+ $("#mErr").textContent="";$("#mCode").value="";$("#mQr").hidden=true;
+ const listo=l.data.totp[0];
+ if(listo)factor=listo.id;
+ else{/* primera vez: borrar intentos sin terminar y mostrar un código QR nuevo */
+  for(const f of l.data.all)if(f.status!=="verified")await sb.auth.mfa.unenroll({factorId:f.id});
+  const e=await sb.auth.mfa.enroll({factorType:"totp",friendlyName:"Administrador Car Crash"});
+  if(e.error)return blocked("No se pudo activar la verificación en dos pasos. Revisá en Supabase que esté habilitada (Authentication > Multi-Factor) y recargá.");
+  factor=e.data.id;$("#mImg").src=e.data.totp.qr_code;$("#mKey").textContent=e.data.totp.secret;$("#mQr").hidden=false}
+ show("mfa");$("#mCode").focus()}
+$("#fMfa").onsubmit=async e=>{e.preventDefault();const b=e.submitter,code=$("#mCode").value.replace(/\D/g,"");if(code.length!==6)return $("#mErr").textContent="El código tiene 6 números.";b.disabled=true;
+ const {error}=await sb.auth.mfa.challengeAndVerify({factorId:factor,code});b.disabled=false;
+ if(error){$("#mErr").textContent="Código incorrecto o vencido. Probá con el que muestra ahora la app.";$("#mCode").select();return}
+ location.reload()};
 async function start(session){
  if(!session){reset();show("login");return}
  if(session.user.id===who&&uid)return;
+ if(session.user.id===who&&factor)return;
  reset();who=session.user.id;const email=String(session.user.email||"").toLowerCase();
+ if(email===ADMIN){const n=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(n.error)return blocked("No se pudo conectar. Recargá la página.");if(n.data.currentLevel!=="aal2")return segundoPaso()}
  const [a,t]=await Promise.all([sb.rpc("es_admin"),sb.from("talleres").select("*").eq("email",email).maybeSingle()]);
  if(a.error||t.error)return blocked("No se pudo conectar. Recargá la página.");
  const row=t.data;
@@ -208,7 +230,7 @@ async function start(session){
  saved=p.data.map(x=>({...x.datos,numero:x.numero}));q=ls.get("draft:"+uid)||fresh();
  $("#t-admin").hidden=!admin;tab("hoja");all();$("#sync").textContent="";show("app");uso();if(admin)talleres()}
 async function logout(){await flush();if(uid)ls.del("draft:"+uid);await sb.auth.signOut({scope:"local"})}
-$("#out").onclick=$("#bOut").onclick=logout;
+$("#out").onclick=$("#bOut").onclick=$("#mOut").onclick=logout;
 window.addEventListener("beforeunload",e=>{if(dirty){flush();e.preventDefault()}});
 
 function demo(){
