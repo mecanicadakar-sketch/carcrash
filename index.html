@@ -148,7 +148,8 @@ button:disabled,input:disabled{opacity:.6;cursor:default}
  <div class="aviso" id="otFalta" hidden>Falta un paso en Supabase: ejecutá ordenes.sql en SQL Editor y recargá la página.</div>
  <div class="aviso" id="otOk" hidden role="status"><strong id="otOkTxt"></strong><span class="acts"><button type="button" id="otOkPdf">Descargar PDF</button><button type="button" id="otOkVer">Abrir</button></span></div>
  <section class="sh"><h2>Orden de trabajo</h2><strong id="otNro"></strong>
-  <label>Cargar un presupuesto guardado (opcional)<select id="otFrom"></select></label>
+  <label>Buscar presupuesto por chapa (opcional)<input id="otFrom" type="search" autocomplete="off" autocapitalize="characters" placeholder="Ej.: ABC 123 · también por cliente o número"></label>
+  <div class="wrap" id="otPlaca" hidden aria-live="polite"></div>
   <div class="mut">Si no hay presupuesto, completá los datos a mano y marcá las piezas en el dibujo.</div>
   <div class="fields" id="oData"></div>
   <div class="fields">
