@@ -55,12 +55,21 @@ function render(){document.querySelectorAll("[data-id]").forEach(e=>e.classList.
  if(!ids.length)d.append(el("div","mut","Todavía no hay piezas. Tocá una parte del auto para cargar el trabajo."));
  for(const id of ids){const box=el("div","part"),h=el("h3"),b=el("button",null,NAMES[id]);b.title="Editar";b.onclick=()=>open_(id);h.append(b,el("span","num",gs(sub(q.items[id]))));box.append(h);for(const x of q.items[id]){const r=el("div","row");r.append(el("span",null,x.n),el("span",null,gs(x.p*x.c)));box.append(r)}d.append(box)}
  $("#total").textContent=gs(total(q))}
-function loadForm(){fields($("#fData"),DATA,q.data,draft);$("#desc").value=q.desc?fmt(q.desc):"";$("#obs").value=q.obs;$("#wa").value=q.wa||"";$("#fallback").hidden=true;render();fotos()}
+/* autocompletar por chapa con los presupuestos guardados (km y fecha no: cambian en cada visita) */
+const AUTO=["cliente","tel","ruc","marca","modelo","anio","color","chasis"];
+const plate=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const lastFirst=()=>[...saved].sort((a,b)=>b.id.localeCompare(a.id));
+function autofill(){const p=plate(q.data.chapa),hit=p.length>=5&&lastFirst().find(s=>s.id!==q.id&&plate(s.data.chapa)===p);
+ const prev=q.auto||{},next={};
+ for(const k of AUTO){const mine=q.data[k]&&q.data[k]!==prev[k];if(mine)continue;const v=hit&&hit.data[k]||"";if(!v&&!prev[k])continue;q.data[k]=v;if(v)next[k]=v;$("#fData-"+k).value=v}
+ q.auto=next;draft();if(hit&&Object.keys(next).length&&!Object.keys(prev).length)toast("Cliente encontrado: datos completados")}
+function plates(){$("#plates").replaceChildren(...[...new Set(lastFirst().map(s=>plate(s.data.chapa)).filter(Boolean))].map(p=>{const o=el("option");o.value=p;return o}))}
+function loadForm(){fields($("#fData"),[...DATA.filter(d=>d[0]==="chapa"),...DATA.filter(d=>d[0]!=="chapa")],q.data,draft);const ch=$("#fData-chapa");ch.setAttribute("list","plates");ch.autocomplete="off";ch.addEventListener("input",autofill);plates();$("#desc").value=q.desc?fmt(q.desc):"";$("#obs").value=q.obs;$("#wa").value=q.wa||"";$("#fallback").hidden=true;render();fotos()}
 $("#desc").oninput=e=>{q.desc=num(e.target.value);e.target.value=q.desc?fmt(q.desc):"";draft();render()};
 $("#obs").oninput=e=>{q.obs=e.target.value;draft()};
 
 /* guardados */
-function list(){const box=$("#saved");box.replaceChildren();if(!saved.length){box.append(el("div","mut","Los presupuestos que guardes aparecen acá."));return}
+function list(){plates();const box=$("#saved");box.replaceChildren();if(!saved.length){box.append(el("div","mut","Los presupuestos que guardes aparecen acá."));return}
  for(const s of [...saved].sort((a,b)=>b.id.localeCompare(a.id))){const d=el("div","part"),h=el("h3");h.append(el("span",null,(s.data.cliente||"Sin nombre")+" · "+[s.data.marca,s.data.modelo,s.data.chapa].filter(Boolean).join(" ")),el("span","num",gs(total(s))));
   const a=el("div","acts"),o=el("button",null,"Abrir"),x=el("button","x","Eliminar");o.onclick=()=>{q=clone(s);draft();loadForm();tab("hoja")};
   x.onclick=async()=>{if(!x.dataset.ok){x.dataset.ok=1;x.textContent="Tocá otra vez para eliminar";return}const {error}=await sb.from("presupuestos").delete().eq("taller_id",uid).eq("id",s.id);if(error)return toast("No se pudo eliminar. Probá de nuevo.");if(s.fotos?.length)await sb.storage.from("fotos").remove(s.fotos);saved=saved.filter(y=>y.id!==s.id);if(q.id===s.id){q=fresh();draft();loadForm()}list()};
