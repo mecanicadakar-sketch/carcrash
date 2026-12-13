@@ -61,19 +61,29 @@ dialog::backdrop{background:rgba(5,10,18,.55)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:20;max-width:90vw}
 .fotos{display:flex;flex-wrap:wrap;gap:8px}.fotos figure{margin:0;display:grid;gap:2px;justify-items:center}.fotos img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
 #camBtn{display:none}@media (pointer:coarse){#camBtn{display:block}}
+a.btn{display:block;text-align:center;text-decoration:none;font-weight:600;border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--sheet);color:var(--fg)}
+a.btn.wa{background:#0f7a3d;border-color:#0f7a3d;color:#fff;align-self:end}
+#demoBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:2px solid var(--acc);border-radius:8px;padding:10px 12px;background:var(--sheet)}
+.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.plan{border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:8px;grid-template-rows:auto auto auto 1fr auto}
+.plan h3{font-size:1.4rem}.precio{font:700 1.8rem var(--d)}.precio small{font:400 .95rem var(--b);color:var(--mut)}.plan a.btn{grid-row:-2}
+.promo{color:var(--acc);font-weight:600;font-size:.92rem}
+.flyer{display:block;width:100%;max-width:520px;margin:auto;border-radius:8px}
+button:disabled,input:disabled{opacity:.6;cursor:default}
 .brand img{max-height:200px;object-fit:contain}
 #login,#blocked{width:min(380px,100%);margin:6vh auto;display:grid;gap:12px}#login img,#blocked img{background:#fff;border-radius:8px;padding:8px;width:100%}
 .err{color:var(--bad);min-height:1.4em}
 </style></head><body>
 <div id="login" hidden><img src="logo.jpg" alt="Car Crash Chapa y Pintura">
  <button class="pri" id="google" type="button">Ingresar con Google</button>
- <div class="err" id="lErr" role="alert"></div><div class="mut">¿No tenés acceso? Pedíselo al administrador.</div></div>
+ <div class="err" id="lErr" role="alert"></div><div class="mut">¿No tenés acceso? Pedíselo al administrador.</div><a class="btn" href="?demo">Ver demostración y precios</a></div>
 <div id="blocked" hidden><img src="logo.jpg" alt="Car Crash Chapa y Pintura"><h2>Acceso no habilitado</h2><div id="bMsg"></div><button id="bOut">Cerrar sesión</button></div>
 <div class="wrap" id="app" hidden>
 <header>
  <div><h1 class="brand"><img id="logo" src="logo.jpg" alt="Car Crash Chapa y Pintura"></h1><h1 id="tName" hidden></h1><div class="mut" id="tSub">Completá teléfono y dirección en la pestaña Taller.</div></div>
  <div class="acts"><span class="mut" id="sync" aria-live="polite"></span><button id="out">Cerrar sesión</button></div>
 </header>
+<div id="demoBar" hidden><span><strong>Demostración.</strong> Tocá las piezas del auto para probar. Los datos son de ejemplo y no se guarda nada.</span><button class="pri" id="verPlanes" type="button">Ver planes y precios</button></div>
 <nav role="tablist" id="nav"></nav>
 
 <main id="v-hoja" class="wrap">
@@ -88,6 +98,7 @@ dialog::backdrop{background:rgba(5,10,18,.55)}
   </section>
   <section class="sh">
    <h2>Detalle del presupuesto</h2>
+   <strong id="nro"></strong>
    <div id="detail" class="wrap"></div>
    <label>Descuento (Gs.)<input id="desc" inputmode="numeric" placeholder="0"></label>
    <div class="tot"><span>Total</span><span class="num" id="total">Gs. 0</span></div>
@@ -99,8 +110,10 @@ dialog::backdrop{background:rgba(5,10,18,.55)}
    <label>Número de WhatsApp del destinatario<input id="wa" type="tel" inputmode="tel" placeholder="0981 123 456"></label>
    <a id="send" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a>
    <div class="acts">
-    <button class="pri" id="save">Guardar presupuesto</button>
+    <button class="pri" id="save">Guardar presupuesto</button><span class="mut" id="uso"></span>
     <button id="copy">Copiar para WhatsApp</button>
+    <button id="pdfSend">Enviar PDF</button>
+    <button id="pdf">Descargar PDF</button>
     <button id="png">Descargar imagen</button>
     <button id="nuevo">Nuevo</button>
    </div>
@@ -121,7 +134,32 @@ dialog::backdrop{background:rgba(5,10,18,.55)}
 </main>
 
 <main id="v-lista" hidden>
- <section class="sh"><h2>Presupuestos guardados</h2><div id="saved" class="wrap"></div></section>
+ <section class="sh"><h2>Presupuestos guardados</h2><label>Buscar por número, cliente o chapa<input id="buscar" type="search" autocomplete="off"></label><div id="saved" class="wrap"></div></section>
+</main>
+
+<main id="v-planes" hidden class="wrap">
+ <section class="sh"><h2>Planes y precios</h2><div class="planes">
+  <article class="plan"><h3>Plan A</h3><div class="precio">Gs. 50.000<small> por mes</small></div><div>Hasta 50 presupuestos por mes</div>
+   <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/595975635770?text=Hola%2C%20quiero%20la%20app%20Car%20Crash%20con%20el%20Plan%20A">Quiero el Plan A</a></article>
+  <article class="plan"><h3>Plan B</h3><div class="precio">Gs. 100.000<small> por mes</small></div><div>Hasta 100 presupuestos por mes</div><div class="promo">Pagando 6 meses, 1 mes gratis: 7 meses por Gs. 600.000</div>
+   <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/595975635770?text=Hola%2C%20quiero%20la%20app%20Car%20Crash%20con%20el%20Plan%20B">Quiero el Plan B</a></article>
+  <article class="plan"><h3>Plan C</h3><div class="precio">Gs. 200.000<small> por mes</small></div><div>Presupuestos ilimitados</div><div class="promo">Pagando 12 meses pagás solo 10 (2 gratis): Gs. 2.000.000 el año</div>
+   <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/595975635770?text=Hola%2C%20quiero%20la%20app%20Car%20Crash%20con%20el%20Plan%20C">Quiero el Plan C</a></article>
+ </div>
+ <div>Pagos y adquisición de la app: <a href="https://wa.me/595975635770" target="_blank" rel="noopener">+595 975 635770</a></div></section>
+ <section class="sh"><h2>Qué ofrece la app</h2><ul>
+  <li>Presupuesto sobre el dibujo del auto: tocás la pieza dañada y cargás trabajos y precios.</li>
+  <li>Accesorios y repuestos: faros, espejos, parrilla, parabrisas, vidrios, luneta y otros.</li>
+  <li>Precios fijos de tu taller, que se completan solos.</li>
+  <li>Descuentos y total calculados automáticamente.</li>
+  <li>Datos del cliente y del vehículo, con autocompletado por chapa.</li>
+  <li>Fotos del daño, desde la cámara del celular o la galería.</li>
+  <li>Envío por WhatsApp, copia del texto o descarga como imagen.</li>
+  <li>Presupuestos guardados, para abrirlos y corregirlos.</li>
+  <li>Nombre, datos y logo de tu taller en la app.</li>
+  <li>Ingreso seguro con Google; cada taller ve solo sus datos.</li>
+ </ul></section>
+ <section class="sh"><img class="flyer" src="flyer.jpg" alt="Flyer de Car Crash Chapa y Pintura: presupuestos de chapa y pintura, WhatsApp +595 975 635770" loading="lazy"></section>
 </main>
 
 <main id="v-admin" hidden class="wrap">
@@ -129,6 +167,7 @@ dialog::backdrop{background:rgba(5,10,18,.55)}
   <form id="fNew" class="fields">
    <label>Nombre del taller<input id="nNombre" required></label>
    <label>Gmail del taller<input id="nEmail" type="email" required autocomplete="off"></label>
+   <label>Plan<select id="nPlan"><option value="A">A · 50 por mes</option><option value="B">B · 100 por mes</option><option value="C">C · ilimitado</option></select></label>
    <label>Vence (opcional)<input id="nVence" type="date"></label>
    <div><button class="pri">Autorizar</button></div>
   </form><div class="mut" id="nMsg" role="status"></div></section>
