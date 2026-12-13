@@ -76,6 +76,8 @@ button:disabled,input:disabled{opacity:.6;cursor:default}
 .err{color:var(--bad);min-height:1.4em}
 #lErr:empty{display:none}#login .mut{text-align:center}
 .cel{display:none}
+.check{display:flex;gap:8px;align-items:center;font-size:.95rem;color:var(--fg)}
+.aviso{border:2px solid var(--acc);border-radius:8px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--sheet)}
 /* celular */
 @media (max-width:600px){
  body{padding-block:10px 80px}.wrap{gap:10px}
@@ -107,7 +109,7 @@ button:disabled,input:disabled{opacity:.6;cursor:default}
 <main id="v-hoja" class="wrap">
  <section class="sh"><h2>Cliente y vehículo</h2><div class="mut">Escribí primero la chapa: si el vehículo ya tiene un presupuesto guardado, sus datos se completan solos.</div><div class="fields" id="fData"></div><datalist id="plates"></datalist></section>
  <div class="cols">
-  <section class="sh">
+  <section class="sh" id="carCard">
    <h2>Tocá la pieza dañada</h2>
    <div class="stage"><svg id="car" viewBox="0 0 631 486"><image href="auto.jpg" width="631" height="486"/></svg></div>
    <div class="mut" id="hover">Las piezas cargadas quedan pintadas de azul.</div>
@@ -140,6 +142,37 @@ button:disabled,input:disabled{opacity:.6;cursor:default}
    <textarea id="fallback" rows="8" hidden readonly></textarea>
   </section>
  </div>
+</main>
+
+<main id="v-ordenes" hidden class="wrap">
+ <div class="aviso" id="otFalta" hidden>Falta un paso en Supabase: ejecutá ordenes.sql en SQL Editor y recargá la página.</div>
+ <div class="aviso" id="otOk" hidden role="status"><strong id="otOkTxt"></strong><span class="acts"><button type="button" id="otOkPdf">Descargar PDF</button><button type="button" id="otOkVer">Abrir</button></span></div>
+ <section class="sh"><h2>Orden de trabajo</h2><strong id="otNro"></strong>
+  <label>Cargar un presupuesto guardado (opcional)<select id="otFrom"></select></label>
+  <div class="mut">Si no hay presupuesto, completá los datos a mano y marcá las piezas en el dibujo.</div>
+  <div class="fields" id="oData"></div>
+  <div class="fields">
+   <label>Estado<select id="otEstado"></select></label>
+   <label>Entrega prometida<input id="otEntrega" type="date"></label>
+   <label>Responsable / técnico<input id="otResp"></label>
+  </div></section>
+ <div class="cols" id="otCols">
+  <section class="sh">
+   <h2>Trabajos de la orden</h2>
+   <div id="otDetail" class="wrap"></div>
+   <label>Descuento (Gs.)<input id="otDesc" inputmode="numeric" placeholder="0"></label>
+   <div class="tot"><span>Total</span><span class="num" id="otTotal">Gs. 0</span></div>
+   <label>Instrucciones y observaciones<textarea id="otObs" rows="3"></textarea></label>
+   <label class="check"><input type="checkbox" id="otPrecios" checked>Mostrar precios en el PDF y en WhatsApp</label>
+   <a class="btn wa" id="otSend" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+   <div class="acts">
+    <button class="pri" id="otSave" type="button">Guardar orden</button>
+    <button id="otPdf" type="button">Descargar PDF</button>
+    <button id="otNuevo" type="button">Nueva orden</button>
+   </div>
+  </section>
+ </div>
+ <section class="sh"><h2>Órdenes guardadas</h2><div class="fields"><label>Buscar por código, cliente o chapa<input id="otBuscar" type="search" autocomplete="off"></label><label>Estado<select id="otFiltro"></select></label></div><div id="otSaved" class="wrap"></div></section>
 </main>
 
 <main id="v-precios" hidden>
@@ -176,6 +209,7 @@ button:disabled,input:disabled{opacity:.6;cursor:default}
   <li>Fotos del daño, desde la cámara del celular o la galería.</li>
   <li>Envío por WhatsApp, copia del texto o descarga como imagen.</li>
   <li>Presupuestos guardados, para abrirlos y corregirlos.</li>
+  <li>Órdenes de trabajo con código propio, desde un presupuesto o cargadas a mano.</li>
   <li>Nombre, datos y logo de tu taller en la app.</li>
   <li>Ingreso seguro con Google; cada taller ve solo sus datos.</li>
  </ul></section>
