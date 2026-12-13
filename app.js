@@ -5,7 +5,7 @@ const NAMES=Object.fromEntries([...PARTS.map(p=>[p.id,p.n]),...EXTRA]);
 const it=(n,p)=>({n,p});
 const DEF={shop:{},jobs:[it("Chapería (enderezado)",250000),it("Pintura completa del panel",450000),it("Pintura parcial / difuminado",250000),it("Masillado y preparación",150000),it("Desmontaje y montaje",100000),it("Pulido",80000),it("Soldadura",200000),it("Cambio de pieza (mano de obra)",150000)],
 acc:[it("Faro",600000),it("Faro antiniebla",250000),it("Espejo retrovisor",400000),it("Parrilla frontal",500000),it("Parabrisas",900000),it("Vidrio de puerta",450000),it("Luneta",800000),it("Manija",100000),it("Moldura",120000),it("Paragolpes nuevo",1200000)]};
-const DATA=[["cliente","Cliente"],["tel","Teléfono"],["ruc","CI / RUC"],["fecha","Fecha","date"],["marca","Marca"],["modelo","Modelo"],["anio","Año"],["chapa","Chapa"],["color","Color"],["chasis","N.º de chasis"],["km","Kilometraje"]];
+const DATA=[["cliente","Cliente"],["tel","Teléfono"],["ruc","CI / RUC"],["fecha","Fecha","date"],["marca","Marca"],["modelo","Modelo"],["anio","Año"],["chapa","Chapa"],["color","Color"],["codcolor","Código de color"],["chasis","N.º de chasis"],["km","Kilometraje"]];
 const SHOP=[["nombre","Nombre del taller"],["tel","Teléfono / WhatsApp"],["dir","Dirección"],["ruc","RUC"],["validez","Validez del presupuesto (días)"]];
 const $=s=>document.querySelector(s), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const num=s=>Number(String(s??"").replace(/\D/g,""))||0, fmt=n=>num(n).toLocaleString("es-PY"), gs=n=>(n<0?"-":"")+"Gs. "+Math.abs(n).toLocaleString("es-PY");
@@ -34,10 +34,12 @@ document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{cfg[b.dataset.
 
 /* plan y vencimiento de la app: los fija el administrador, el taller solo los ve */
 const PLANES={A:"50 presupuestos por mes · Gs. 50.000 por mes",B:"100 presupuestos por mes · Gs. 100.000 por mes",C:"Presupuestos ilimitados · Gs. 200.000 por mes"};
-function planField(){if(DEMO||!PLANES[plan])return;const l=el("label",null,"Plan contratado"),i=el("input");i.id="fShop-plan";i.readOnly=true;i.value="Plan "+plan;l.append(i,el("span",null,PLANES[plan]));$("#fShop").lastElementChild.before(l)}
-function venceField(){if(DEMO)return;const l=el("label",null,"Vencimiento de la app"),i=el("input");i.id="fShop-vence";i.readOnly=true;i.value=vence?vence.split("-").reverse().join("/"):"Sin vencimiento";l.append(i);
- if(vence){const n=Math.round((Date.parse(vence)-Date.parse(today()))/864e5),m=el("span",null,n>1?"Faltan "+n+" días":n===1?"Vence mañana":n===0?"Vence hoy":"Vencida");if(n<=5)m.style.color="var(--bad)";l.append(m)}
- $("#fShop").style.alignItems="start";$("#fShop").lastElementChild.before(l)}
+/* texto fijo, sin casilla: el taller no puede escribir acá */
+function dato(id,titulo,valor,nota){const d=el("div","dato"),v=el("strong",null,valor);d.id="fShop-"+id;d.append(el("span","mut",titulo),v);if(nota)d.append(nota);$("#fShop").lastElementChild.before(d)}
+function planField(){if(DEMO||!PLANES[plan])return;dato("plan","Plan contratado","Plan "+plan,el("span","mut",PLANES[plan]))}
+function venceField(){if(DEMO)return;let m;
+ if(vence){const n=Math.round((Date.parse(vence)-Date.parse(today()))/864e5);m=el("span","mut",n>1?"Faltan "+n+" días":n===1?"Vence mañana":n===0?"Vence hoy":"Vencida");if(n<=5)m.style.color="var(--bad)"}
+ $("#fShop").style.alignItems="start";dato("vence","Vencimiento de la app",vence?vence.split("-").reverse().join("/"):"Sin vencimiento",m)}
 
 /* cuadro de cada pieza */
 let cur, rows=[];
@@ -65,12 +67,13 @@ function render(){$("#nro").textContent=nro(q)?"Presupuesto "+nro(q):"El número
  for(const id of ids){const box=el("div","part"),h=el("h3"),b=el("button",null,NAMES[id]);b.title="Editar";b.onclick=()=>open_(id);h.append(b,el("span","num",gs(sub(q.items[id]))));box.append(h);for(const x of q.items[id]){const r=el("div","row");r.append(el("span",null,x.n),el("span",null,gs(x.p*x.c)));box.append(r)}d.append(box)}
  $("#total").textContent=gs(total(q))}
 /* autocompletar por chapa con los presupuestos guardados (km y fecha no: cambian en cada visita) */
-const AUTO=["cliente","tel","ruc","marca","modelo","anio","color","chasis"];
+const AUTO=["cliente","tel","ruc","marca","modelo","anio","color","codcolor","chasis"];
 const plate=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 const lastFirst=()=>[...saved].sort((a,b)=>b.id.localeCompare(a.id));
 function autofill(){const p=plate(q.data.chapa),hit=p.length>=5&&lastFirst().find(s=>s.id!==q.id&&plate(s.data.chapa)===p);
  const prev=q.auto||{},next={};
- for(const k of AUTO){const mine=q.data[k]&&q.data[k]!==prev[k];if(mine)continue;const v=hit&&hit.data[k]||"";if(!v&&!prev[k])continue;q.data[k]=v;if(v)next[k]=v;$("#fData-"+k).value=v}
+ for(const k of AUTO){const mine=q.data[k]&&q.data[k]!==prev[k];if(mine)continue;/* el código de color sale de la última visita que lo tenga anotado */
+  const src=k==="codcolor"&&hit?lastFirst().find(s=>s.id!==q.id&&plate(s.data.chapa)===p&&s.data.codcolor):hit;const v=src&&src.data[k]||"";if(!v&&!prev[k])continue;q.data[k]=v;if(v)next[k]=v;$("#fData-"+k).value=v}
  q.auto=next;draft();if(hit&&Object.keys(next).length&&!Object.keys(prev).length)toast("Cliente encontrado: datos completados")}
 function plates(){$("#plates").replaceChildren(...[...new Set(lastFirst().map(s=>plate(s.data.chapa)).filter(Boolean))].map(p=>{const o=el("option");o.value=p;return o}))}
 function loadForm(){fields($("#fData"),[...DATA.filter(d=>d[0]==="chapa"),...DATA.filter(d=>d[0]!=="chapa")],q.data,draft);const ch=$("#fData-chapa");ch.setAttribute("list","plates");ch.autocomplete="off";ch.addEventListener("input",autofill);plates();$("#desc").value=q.desc?fmt(q.desc):"";$("#obs").value=q.obs;$("#wa").value=q.wa||"";$("#fallback").hidden=true;render();fotos()}
