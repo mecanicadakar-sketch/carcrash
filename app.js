@@ -13,7 +13,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const ls={del(k){try{localStorage.removeItem(k)}catch{}},get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const fresh=()=>({id:"p"+Date.now(),data:{fecha:today()},items:{},desc:0,obs:""});
-let cfg=clone(DEF), q=fresh(), saved=[], uid=null, admin=false, sb=null;
+let cfg=clone(DEF), q=fresh(), saved=[], uid=null, who=null, admin=false, sb=null;
 
 function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
 const sub=i=>i.reduce((a,x)=>a+x.p*x.c,0);
@@ -120,49 +120,41 @@ async function talleres(){const box=$("#talleres");const {data,error}=await sb.f
   const upd=async v=>{const {error}=await sb.from("talleres").update(v).eq("id",t.id);toast(error?"No se pudo guardar.":"Guardado");talleres()};
   const on=el("button",null,t.activo?"Suspender":"Activar");on.onclick=()=>upd({activo:!t.activo});
   const v=el("input");v.type="date";v.value=t.vence||"";v.id="v"+t.id;v.style.width="auto";v.setAttribute("aria-label","Vencimiento de "+t.nombre);v.onchange=()=>upd({vence:v.value||null});
-  const pw=el("input");pw.placeholder="Clave nueva";pw.id="c"+t.id;pw.style.width="160px";pw.autocomplete="off";
-  const set=el("button",null,"Cambiar clave");set.onclick=async()=>{const {error}=await sb.rpc("admin_cambiar_clave",{taller:t.id,clave:pw.value});toast(error?error.message:"Clave cambiada");if(!error)pw.value=""};
-  a.append(on,v,pw,set);d.append(a);return d}))}
-$("#fNew").onsubmit=async e=>{e.preventDefault();const msg=$("#nMsg"),btn=e.submitter,email=$("#nEmail").value.trim().toLowerCase(),password=$("#nClave").value,nombre=$("#nNombre").value.trim();btn.disabled=true;msg.textContent="Creando…";
- try{
-  /* cliente aparte para no cerrar la sesión del administrador */
-  const alta=supabase.createClient(CONFIG.url,CONFIG.key,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"alta"}});
-  const {data,error}=await alta.auth.signUp({email,password});
-  if(error)throw new Error(/already/i.test(error.message)?"Ese email ya tiene una cuenta. Usá otro, o borrala en Supabase > Authentication.":error.message);
-  if(!data.session)throw new Error("Desactivá 'Confirm email' en Supabase (ver LEEME), borrá este usuario en Authentication y probá de nuevo.");
-  const r=await sb.from("talleres").insert({id:data.user.id,email,nombre,vence:$("#nVence").value||null});
-  if(r.error)throw new Error("La cuenta se creó pero no el taller: "+r.error.message);
-  msg.textContent="Taller creado. Pasale su email y clave.";e.target.reset();talleres()
- }catch(x){msg.textContent=x.message}finally{btn.disabled=false}};
+  a.append(on,v);d.append(a);return d}))}
+$("#fNew").onsubmit=async e=>{e.preventDefault();const msg=$("#nMsg"),btn=e.submitter,form=e.target,email=$("#nEmail").value.trim().toLowerCase(),nombre=$("#nNombre").value.trim();btn.disabled=true;msg.textContent="Autorizando…";
+ const {error}=await sb.from("talleres").insert({email,nombre,vence:$("#nVence").value||null});btn.disabled=false;
+ if(error){msg.textContent=error.code==="23505"?"Ese correo ya está en la lista.":"No se pudo autorizar. Probá de nuevo.";return}
+ msg.textContent="Taller autorizado. Ya puede entrar con Google usando "+email+".";form.reset();talleres()};
 
 /* ---------- sesión ---------- */
 const show=id=>{for(const k of ["login","blocked","app"])$("#"+k).hidden=k!==id};
-function reset(){clearTimeout(cfgT);dirty=false;uid=null;admin=false;cfg=clone(DEF);q=fresh();saved=[];$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
+function reset(){clearTimeout(cfgT);dirty=false;uid=null;who=null;admin=false;cfg=clone(DEF);q=fresh();saved=[];$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
 function blocked(m){$("#bMsg").textContent=m;show("blocked")}
 async function start(session){
  if(!session){reset();show("login");return}
- if(session.user.id===uid)return;
- reset();const id=session.user.id;
- const [a,t]=await Promise.all([sb.from("admins").select("user_id").eq("user_id",id).maybeSingle(),sb.from("talleres").select("*").eq("id",id).maybeSingle()]);
+ if(session.user.id===who&&uid)return;
+ reset();who=session.user.id;const email=String(session.user.email||"").toLowerCase();
+ const [a,t]=await Promise.all([sb.rpc("es_admin"),sb.from("talleres").select("*").eq("email",email).maybeSingle()]);
  if(a.error||t.error)return blocked("No se pudo conectar. Recargá la página.");
  const row=t.data;
- if(!row)return blocked("Esta cuenta no tiene un taller asignado. Comunicate con el administrador.");
+ if(!row)return blocked("La cuenta "+email+" no está autorizada. Comunicate con el administrador.");
  if(!row.activo||(row.vence&&row.vence<today()))return blocked("Tu acceso está suspendido o vencido. Comunicate con el administrador.");
+ const id=row.id;
  const p=await sb.from("presupuestos").select("datos").eq("taller_id",id);
  if(p.error)return blocked("No se pudieron cargar tus datos. Recargá la página.");
- uid=id;admin=!!a.data;
+ uid=id;admin=a.data===true;
  cfg=Object.assign(clone(DEF),row.config||{});if(!cfg.shop.nombre)cfg.shop.nombre=row.nombre;
  saved=p.data.map(x=>x.datos);q=ls.get("draft:"+uid)||fresh();
  $("#t-admin").hidden=!admin;tab("hoja");all();$("#sync").textContent="";show("app");if(admin)talleres()}
 async function logout(){await flush();if(uid)ls.del("draft:"+uid);await sb.auth.signOut({scope:"local"})}
 $("#out").onclick=$("#bOut").onclick=logout;
-$("#fPass").onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.updateUser({password:$("#newPass").value});toast(error?"No se pudo cambiar: "+error.message:"Clave cambiada");if(!error)e.target.reset()};
 window.addEventListener("beforeunload",e=>{if(dirty){flush();e.preventDefault()}});
 
-if(!window.supabase||/TU-PROYECTO/.test(CONFIG.url)){show("login");$("#lErr").textContent="Falta configurar la conexión en config.js (ver LEEME)."}
+if(!window.supabase||!/\.supabase\.co\/?$/.test(CONFIG.url)||/PEGAR/.test(CONFIG.key)){show("login");$("#lErr").textContent="Falta configurar la conexión en config.js (ver LEEME)."}
 else{
  sb=supabase.createClient(CONFIG.url,CONFIG.key);
- $("#fLogin").onsubmit=async e=>{e.preventDefault();$("#lErr").textContent="";const {error}=await sb.auth.signInWithPassword({email:$("#lEmail").value.trim(),password:$("#lPass").value});if(error)$("#lErr").textContent=/invalid/i.test(error.message)?"Email o clave incorrectos.":"No se pudo ingresar. Probá de nuevo.";else $("#lPass").value=""};
+ $("#google").onclick=async()=>{$("#lErr").textContent="";const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/",queryParams:{prompt:"select_account"}}});if(error)$("#lErr").textContent="No se pudo ingresar. Probá de nuevo."};
+ if(/error_description=/.test(location.hash+location.search))$("#lErr").textContent="No se pudo ingresar con Google. Probá de nuevo.";
  /* setTimeout: no llamar a Supabase dentro del propio aviso de sesión */
  sb.auth.onAuthStateChange((_,s)=>setTimeout(()=>start(s),0));
 }
