@@ -6,7 +6,7 @@ const it=(n,p)=>({n,p});
 const DEF={shop:{},jobs:[it("Chapería (enderezado)",250000),it("Pintura completa del panel",450000),it("Pintura parcial / difuminado",250000),it("Masillado y preparación",150000),it("Desmontaje y montaje",100000),it("Pulido",80000),it("Soldadura",200000),it("Cambio de pieza (mano de obra)",150000)],
 acc:[it("Faro",600000),it("Faro antiniebla",250000),it("Espejo retrovisor",400000),it("Parrilla frontal",500000),it("Parabrisas",900000),it("Vidrio de puerta",450000),it("Luneta",800000),it("Manija",100000),it("Moldura",120000),it("Paragolpes nuevo",1200000)]};
 const DATA=[["cliente","Cliente"],["tel","Teléfono"],["ruc","CI / RUC"],["fecha","Fecha","date"],["marca","Marca"],["modelo","Modelo"],["anio","Año"],["chapa","Chapa"],["color","Color"],["chasis","N.º de chasis"],["km","Kilometraje"]];
-const SHOP=[["nombre","Nombre del taller"],["tel","Teléfono / WhatsApp"],["dir","Dirección"],["ruc","RUC"],["validez","Validez (días)"]];
+const SHOP=[["nombre","Nombre del taller"],["tel","Teléfono / WhatsApp"],["dir","Dirección"],["ruc","RUC"],["validez","Validez del presupuesto (días)"]];
 const $=s=>document.querySelector(s), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const num=s=>Number(String(s??"").replace(/\D/g,""))||0, fmt=n=>num(n).toLocaleString("es-PY"), gs=n=>(n<0?"-":"")+"Gs. "+Math.abs(n).toLocaleString("es-PY");
 const nro=x=>x.numero?"N.º "+String(x.numero).padStart(5,"0"):"";
@@ -15,7 +15,7 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 const ls={del(k){try{localStorage.removeItem(k)}catch{}},get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const fresh=()=>({id:"p"+Date.now(),data:{fecha:today()},items:{},desc:0,obs:""});
 const DEMO=new URLSearchParams(location.search).has("demo");
-let cfg=clone(DEF), q=fresh(), saved=[], uid=null, who=null, admin=false, sb=null;
+let cfg=clone(DEF), q=fresh(), saved=[], uid=null, who=null, admin=false, sb=null, vence=null, plan=null;
 
 function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
 const sub=i=>i.reduce((a,x)=>a+x.p*x.c,0);
@@ -31,6 +31,13 @@ function saveCfg(){header();if(DEMO)return;dirty=true;$("#sync").textContent="Gu
 async function flush(){clearTimeout(cfgT);if(!dirty||!uid)return;dirty=false;const {error}=await sb.rpc("guardar_config",{c:cfg});if(error){dirty=true;$("#sync").textContent="Sin guardar";toast("No se pudo guardar. Revisá la conexión.")}else $("#sync").textContent="Cambios guardados"}
 function prices(){for(const [k,box] of [["jobs","#pJobs"],["acc","#pAcc"]]){$(box).replaceChildren(...cfg[k].map((r,ix)=>{const d=el("div","price"),n=el("input"),p=el("input"),x=el("button","x","✕");n.value=r.n;n.id=k+"n"+ix;n.setAttribute("aria-label","Nombre");p.value=fmt(r.p);p.id=k+"p"+ix;p.inputMode="numeric";p.setAttribute("aria-label","Precio en guaraníes");x.setAttribute("aria-label","Eliminar "+r.n);n.oninput=()=>{r.n=n.value;saveCfg()};p.oninput=()=>{r.p=num(p.value);p.value=fmt(r.p);saveCfg()};x.onclick=()=>{cfg[k].splice(ix,1);saveCfg();prices()};d.append(n,p,x);return d}))}}
 document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{cfg[b.dataset.add].push(it("Nuevo ítem",0));saveCfg();prices()});
+
+/* plan y vencimiento de la app: los fija el administrador, el taller solo los ve */
+const PLANES={A:"50 presupuestos por mes · Gs. 50.000 por mes",B:"100 presupuestos por mes · Gs. 100.000 por mes",C:"Presupuestos ilimitados · Gs. 200.000 por mes"};
+function planField(){if(DEMO||!PLANES[plan])return;const l=el("label",null,"Plan contratado"),i=el("input");i.id="fShop-plan";i.readOnly=true;i.value="Plan "+plan;l.append(i,el("span",null,PLANES[plan]));$("#fShop").lastElementChild.before(l)}
+function venceField(){if(DEMO)return;const l=el("label",null,"Vencimiento de la app"),i=el("input");i.id="fShop-vence";i.readOnly=true;i.value=vence?vence.split("-").reverse().join("/"):"Sin vencimiento";l.append(i);
+ if(vence){const n=Math.round((Date.parse(vence)-Date.parse(today()))/864e5),m=el("span",null,n>1?"Faltan "+n+" días":n===1?"Vence mañana":n===0?"Vence hoy":"Vencida");if(n<=5)m.style.color="var(--bad)";l.append(m)}
+ $("#fShop").style.alignItems="start";$("#fShop").lastElementChild.before(l)}
 
 /* cuadro de cada pieza */
 let cur, rows=[];
@@ -145,7 +152,7 @@ $("#pdfSend").onclick=async()=>{if(empty())return;const name=fileName("pdf"),fil
 const TABS=[["hoja","Presupuesto"],["lista","Guardados"],["precios","Precios fijos"],["taller","Taller"],["planes","Planes y precios"],["admin","Administrador"]];
 function tab(id){for(const [k] of TABS){$("#v-"+k).hidden=k!==id;$("#t-"+k).setAttribute("aria-selected",k===id)}}
 $("#nav").append(...TABS.map(([k,n])=>{const b=el("button",null,n);b.id="t-"+k;b.role="tab";b.hidden=k==="planes";b.onclick=()=>tab(k);return b}));
-function all(){header();fields($("#fShop"),SHOP,cfg.shop,saveCfg);prices();list();loadForm()}
+function all(){header();fields($("#fShop"),SHOP,cfg.shop,saveCfg);planField();venceField();prices();list();loadForm()}
 tab("hoja");
 
 /* ---------- fotos y logo ---------- */
@@ -179,7 +186,7 @@ $("#fNew").onsubmit=async e=>{e.preventDefault();const msg=$("#nMsg"),btn=e.subm
 
 /* ---------- sesión ---------- */
 const show=id=>{for(const k of ["login","blocked","app"])$("#"+k).hidden=k!==id};
-function reset(){clearTimeout(cfgT);dirty=false;uid=null;who=null;admin=false;cfg=clone(DEF);q=fresh();saved=[];$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
+function reset(){clearTimeout(cfgT);dirty=false;uid=null;who=null;admin=false;vence=null;plan=null;cfg=clone(DEF);q=fresh();saved=[];$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
 function blocked(m){$("#bMsg").textContent=m;show("blocked")}
 async function start(session){
  if(!session){reset();show("login");return}
@@ -193,7 +200,7 @@ async function start(session){
  const id=row.id;
  const p=await sb.from("presupuestos").select("datos,numero").eq("taller_id",id);
  if(p.error)return blocked("No se pudieron cargar tus datos. Recargá la página.");
- uid=id;admin=a.data===true;
+ uid=id;admin=a.data===true;vence=row.vence||null;plan=row.plan||null;
  cfg=Object.assign(clone(DEF),row.config||{});if(!cfg.shop.nombre)cfg.shop.nombre=row.nombre;
  saved=p.data.map(x=>({...x.datos,numero:x.numero}));q=ls.get("draft:"+uid)||fresh();
  $("#t-admin").hidden=!admin;tab("hoja");all();$("#sync").textContent="";show("app");uso();if(admin)talleres()}
