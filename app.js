@@ -114,7 +114,8 @@ async function fotos(){const box=$("#fotos"),paths=q.fotos||[],id=q.id;box.repla
  const {data,error}=await sb.storage.from("fotos").createSignedUrls(paths,3600);if(error||q.id!==id)return;
  box.replaceChildren(...data.map((f,i)=>{const fig=el("figure"),a=el("a"),im=el("img"),x=el("button","x","Quitar");a.href=f.signedUrl;a.target="_blank";a.rel="noopener";im.src=f.signedUrl;im.alt="Foto "+(i+1);a.append(im);
   x.onclick=async()=>{const p=paths[i];q.fotos=q.fotos.filter(y=>y!==p);draft();if(await persist()){await sb.storage.from("fotos").remove([p])}fotos()};fig.append(a,x);return fig}))}
-$("#foto").onchange=async e=>{const files=[...e.target.files],target=q,owner=uid;e.target.value="";if(!files.length)return;toast("Subiendo fotos…");let fail=0;
+$("#camBtn").onclick=()=>$("#cam").click();
+$("#cam").onchange=$("#foto").onchange=async e=>{const files=[...e.target.files],target=q,owner=uid;e.target.value="";if(!files.length)return;toast("Subiendo fotos…");let fail=0;
  for(const [i,f] of files.entries()){try{const b=await(await shrink(f,1280,.82)).blob();const path=owner+"/"+target.id+"/"+Date.now()+"-"+i+".jpg";const {error}=await sb.storage.from("fotos").upload(path,b,{contentType:"image/jpeg"});if(error)throw error;target.fotos=(target.fotos||[]).concat(path)}catch{fail++}}
  if(q===target){draft();if(!await persist())fail++;fotos()}toast(fail?"Alguna foto no se pudo subir.":"Fotos guardadas")};
 $("#logoFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{cfg.logo=(await shrink(f,600,.9)).canvas.toDataURL("image/jpeg",.9);saveCfg()}catch{toast("No se pudo leer esa imagen.")}};

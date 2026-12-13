@@ -60,6 +60,7 @@ dialog::backdrop{background:rgba(5,10,18,.55)}
 #send{display:block;text-align:center;text-decoration:none;font-weight:600;background:#0f7a3d;color:#fff;border-radius:6px;padding:11px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:20;max-width:90vw}
 .fotos{display:flex;flex-wrap:wrap;gap:8px}.fotos figure{margin:0;display:grid;gap:2px;justify-items:center}.fotos img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+#camBtn{display:none}@media (pointer:coarse){#camBtn{display:block}}
 .brand img{max-height:200px;object-fit:contain}
 #login,#blocked{width:min(380px,100%);margin:6vh auto;display:grid;gap:12px}#login img,#blocked img{background:#fff;border-radius:8px;padding:8px;width:100%}
 .err{color:var(--bad);min-height:1.4em}
@@ -93,7 +94,8 @@ dialog::backdrop{background:rgba(5,10,18,.55)}
    <label>Observaciones<textarea id="obs" rows="2"></textarea></label>
    <div class="mut">Fotos del daño</div>
    <div class="fotos" id="fotos"></div>
-   <label>Agregar fotos<input id="foto" type="file" accept="image/*" multiple></label>
+   <button type="button" id="camBtn">📷 Tomar foto</button><input id="cam" type="file" accept="image/*" capture="environment" hidden>
+   <label>Elegir fotos ya guardadas<input id="foto" type="file" accept="image/*" multiple></label>
    <label>Número de WhatsApp del destinatario<input id="wa" type="tel" inputmode="tel" placeholder="0981 123 456"></label>
    <a id="send" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a>
    <div class="acts">
