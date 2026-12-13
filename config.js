@@ -1,6 +1,6 @@
-// Pegá acá los dos datos de tu proyecto: Supabase > Project Settings > API Keys / Data API.
-// Usá la clave pública (publishable o anon). NUNCA la clave secreta (secret o service_role).
+// Datos públicos del proyecto: Supabase > Project Settings > API Keys.
+// Usá la clave publicable (sb_publishable_... o anon). NUNCA la clave secreta ni una contraseña.
 window.CONFIG = {
-  url: "https://carcrashpy.vercel.app/",
-  key: "Fa120588#"
+  url: "https://hgmxxozfgkxddkwzibjz.supabase.co",
+  key: "sb_publishable_B8fIE8EaKNMxV2L7iCmEwg_gdM-oU6t"
 };
