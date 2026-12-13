@@ -6,7 +6,7 @@ const it=(n,p)=>({n,p});
 const DEF={shop:{},jobs:[it("Chapería (enderezado)",250000),it("Pintura completa del panel",450000),it("Pintura parcial / difuminado",250000),it("Masillado y preparación",150000),it("Desmontaje y montaje",100000),it("Pulido",80000),it("Soldadura",200000),it("Cambio de pieza (mano de obra)",150000)],
 acc:[it("Faro",600000),it("Faro antiniebla",250000),it("Espejo retrovisor",400000),it("Parrilla frontal",500000),it("Parabrisas",900000),it("Vidrio de puerta",450000),it("Luneta",800000),it("Manija",100000),it("Moldura",120000),it("Paragolpes nuevo",1200000)]};
 const DATA=[["cliente","Cliente"],["tel","Teléfono"],["ruc","CI / RUC"],["fecha","Fecha","date"],["marca","Marca"],["modelo","Modelo"],["anio","Año"],["chapa","Chapa"],["color","Color"],["codcolor","Código de color"],["chasis","N.º de chasis"],["km","Kilometraje"]];
-const SHOP=[["nombre","Nombre del taller"],["tel","Teléfono / WhatsApp"],["dir","Dirección"],["ruc","RUC"],["validez","Validez del presupuesto (días)"]];
+const SHOP=[["nombre","Nombre del taller"],["tel","Teléfono / WhatsApp"],["dir","Dirección"],["ciudad","Ciudad"],["ruc","RUC"],["validez","Validez del presupuesto (días)"]];
 const $=s=>document.querySelector(s), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const num=s=>Number(String(s??"").replace(/\D/g,""))||0, fmt=n=>num(n).toLocaleString("es-PY"), gs=n=>(n<0?"-":"")+"Gs. "+Math.abs(n).toLocaleString("es-PY");
 const nro=x=>x.numero?"N.º "+String(x.numero).padStart(5,"0"):"";
@@ -25,7 +25,7 @@ const draft=()=>{if(uid)ls.set("draft:"+uid,q)};
 
 /* formularios */
 function fields(box,list,obj,done){box.replaceChildren(...list.map(([k,t,type])=>{const l=el("label",null,t),i=el("input");i.id=box.id+"-"+k;i.type=type||"text";i.value=obj[k]||"";i.oninput=()=>{obj[k]=i.value;done()};l.append(i);return l}))}
-function header(){const s=cfg.shop,own=String(cfg.logo||"").startsWith("data:image/"),has=own||admin||DEMO;$("#logo").src=own?cfg.logo:"logo.jpg";$("#logo").alt=s.nombre||"Car Crash";$(".brand").hidden=!has;$("#tName").hidden=has;$("#tName").textContent=s.nombre||"Presupuestos";$("#tSub").textContent=[s.dir,s.tel,s.ruc&&"RUC "+s.ruc].filter(Boolean).join(" · ")||"Completá teléfono y dirección en la pestaña Taller."}
+function header(){const s=cfg.shop,own=String(cfg.logo||"").startsWith("data:image/"),has=own||admin||DEMO;$("#logo").src=own?cfg.logo:"logo.jpg";$("#logo").alt=s.nombre||"Car Crash";$(".brand").hidden=!has;$("#tName").hidden=false;$("#tName").textContent=s.nombre||"Presupuestos";$("#tSub").textContent=[s.dir,s.ciudad,s.tel,s.ruc&&"RUC "+s.ruc].filter(Boolean).join(" · ")||"Completá teléfono y dirección en la pestaña Taller."}
 let cfgT,dirty=false;
 function saveCfg(){header();if(DEMO)return;dirty=true;$("#sync").textContent="Guardando…";clearTimeout(cfgT);cfgT=setTimeout(flush,800)}
 async function flush(){clearTimeout(cfgT);if(!dirty||!uid)return;dirty=false;const {error}=await sb.rpc("guardar_config",{c:cfg});if(error){dirty=true;$("#sync").textContent="Sin guardar";toast("No se pudo guardar. Revisá la conexión.")}else $("#sync").textContent="Cambios guardados"}
@@ -100,7 +100,7 @@ async function persist(){const c=clone(q);const {error}=await sb.from("presupues
 $("#save").onclick=async()=>{if(!Object.keys(q.items).length)return toast("Cargá al menos una pieza antes de guardar.");toast(await persist()?"Presupuesto "+nro(q)+" guardado":noGuardo())};
 let armed;$("#nuevo").onclick=e=>{const b=e.target;if(!armed&&Object.keys(q.items).length&&!saved.some(s=>s.id===q.id&&JSON.stringify(s)===JSON.stringify(q))){armed=1;b.textContent="Hay cambios sin guardar. Tocá otra vez";setTimeout(()=>{armed=0;b.textContent="Nuevo"},4000);return}armed=0;b.textContent="Nuevo";q=fresh();draft();loadForm()};
 
-function text(){const s=cfg.shop,d=q.data,o=["*"+(s.nombre||"Car Crash Chapa y Pintura")+"*",[s.tel,s.dir].filter(Boolean).join(" · "),""];if(nro(q))o.push("*Presupuesto "+nro(q)+"*");
+function text(){const s=cfg.shop,d=q.data,o=["*"+(s.nombre||"Car Crash Chapa y Pintura")+"*",[s.tel,s.dir,s.ciudad].filter(Boolean).join(" · "),""];if(nro(q))o.push("*Presupuesto "+nro(q)+"*");
  for(const [k,t] of DATA)if(d[k])o.push(t+": "+d[k]);
  for(const id in q.items){o.push("","*"+NAMES[id]+"* — "+gs(sub(q.items[id])));for(const x of q.items[id])o.push("• "+x.n+": "+gs(x.p*x.c))}
  o.push("");if(q.desc)o.push("Descuento: "+gs(q.desc));o.push("*TOTAL: "+gs(total(q))+"*");if(q.obs)o.push("Obs.: "+q.obs);if(s.validez)o.push("Válido por "+s.validez+" días.");return o.join("\n")}
