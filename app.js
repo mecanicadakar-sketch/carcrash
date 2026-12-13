@@ -175,19 +175,37 @@ $("#logoFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if
 $("#logoDel").onclick=()=>{delete cfg.logo;saveCfg()};
 
 /* ---------- administrador ---------- */
-async function talleres(){const box=$("#talleres");const {data,error}=await sb.from("talleres").select("id,email,nombre,activo,vence,plan").order("creado");
+const CONTACTO=[["contacto","Nombre de contacto"],["telefono","Teléfono","tel"],["direccion","Dirección"],["ruc_factura","RUC de facturación"]];
+function campo(id,titulo,valor,tipo){const l=el("label",null,titulo),i=el("input");i.id=id;i.type=tipo||"text";i.value=valor||"";l.append(i);return l}
+$("#fNew").lastElementChild.before(...CONTACTO.map(([k,t,tipo])=>campo("n-"+k,t,"",tipo)));
+const sinColumnas=e=>e.code==="PGRST204"||e.code==="42703";
+const FALTA="Falta un paso en Supabase: ejecutá agregar_datos_talleres.sql y volvé a probar.";
+/* formulario para corregir los datos de un taller ya habilitado */
+function editar(d,t){const f=el("form","fields"),propia=t.id===uid,acts=el("div","acts"),ok=el("button","pri","Guardar datos"),no=el("button",null,"Cancelar"),err=el("div","err");err.setAttribute("role","alert");no.type="button";no.onclick=()=>talleres();
+ const campos=[["nombre","Nombre del taller"],["email","Gmail del taller","email"],...CONTACTO];
+ f.append(...campos.map(([k,titulo,tipo])=>{const l=campo("e-"+k+"-"+t.id,titulo,t[k],tipo),i=l.lastElementChild;i.name=k;i.required=k==="nombre"||k==="email";if(k==="email")i.readOnly=propia;return l}));
+ acts.style.gridColumn="1/-1";acts.append(ok,no);f.append(acts);
+ f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(campos.map(([k])=>[k,f.elements[k].value.trim()]));v.email=v.email.toLowerCase();if(propia)delete v.email;ok.disabled=true;err.textContent="";
+  const {error}=await sb.from("talleres").update(v).eq("id",t.id);ok.disabled=false;
+  if(error)return err.textContent=error.code==="23505"?"Ese correo ya está en la lista.":sinColumnas(error)?FALTA:"No se pudo guardar. Probá de nuevo.";
+  toast("Datos guardados");talleres()};
+ d.replaceChildren(d.firstElementChild,f,err);f.elements.nombre.focus()}
+async function talleres(){const box=$("#talleres");const {data,error}=await sb.from("talleres").select("*").order("creado");
  if(error){box.replaceChildren(el("div","err","No se pudo cargar la lista."));return}
  box.replaceChildren(...data.map(t=>{const d=el("div","part"),h=el("h3"),a=el("div","acts");const late=t.vence&&t.vence<today();
   h.append(el("span",null,t.nombre),el("span",null,!t.activo?"Suspendido":late?"Vencido":"Activo"));d.append(h,el("div","mut",t.email));
-  if(t.id===uid){d.append(el("div","mut","Tu cuenta"));return d}
+  for(const [k,titulo] of CONTACTO)if(t[k])d.append(el("div",null,titulo+": "+t[k]));
+  const ed=el("button",null,"Editar datos");ed.onclick=()=>editar(d,t);
+  if(t.id===uid){a.append(ed);d.append(el("div","mut","Tu cuenta"),a);return d}
   const upd=async v=>{const {error}=await sb.from("talleres").update(v).eq("id",t.id);toast(error?"No se pudo guardar.":"Guardado");talleres()};
   const on=el("button",null,t.activo?"Suspender":"Activar");on.onclick=()=>upd({activo:!t.activo});
   const v=el("input");v.type="date";v.value=t.vence||"";v.id="v"+t.id;v.style.width="auto";v.setAttribute("aria-label","Vencimiento de "+t.nombre);v.onchange=()=>upd({vence:v.value||null});
   const pl=el("select");pl.id="p"+t.id;pl.style.width="auto";pl.setAttribute("aria-label","Plan de "+t.nombre);pl.append(...["A","B","C"].map(k=>{const o=el("option",null,"Plan "+k);o.value=k;return o}));pl.value=t.plan;pl.onchange=()=>upd({plan:pl.value});
-  a.append(on,pl,v);d.append(a);return d}))}
+  a.append(ed,on,pl,v);d.append(a);return d}))}
 $("#fNew").onsubmit=async e=>{e.preventDefault();const msg=$("#nMsg"),btn=e.submitter,form=e.target,email=$("#nEmail").value.trim().toLowerCase(),nombre=$("#nNombre").value.trim();btn.disabled=true;msg.textContent="Autorizando…";
- const {error}=await sb.from("talleres").insert({email,nombre,plan:$("#nPlan").value,vence:$("#nVence").value||null});btn.disabled=false;
- if(error){msg.textContent=error.code==="23505"?"Ese correo ya está en la lista.":"No se pudo autorizar. Probá de nuevo.";return}
+ const extra={};for(const [k] of CONTACTO){const x=$("#n-"+k).value.trim();if(x)extra[k]=x}
+ const {error}=await sb.from("talleres").insert({email,nombre,plan:$("#nPlan").value,vence:$("#nVence").value||null,...extra});btn.disabled=false;
+ if(error){msg.textContent=error.code==="23505"?"Ese correo ya está en la lista.":sinColumnas(error)?FALTA:"No se pudo autorizar. Probá de nuevo.";return}
  msg.textContent="Taller autorizado. Ya puede entrar con Google usando "+email+".";form.reset();talleres()};
 
 /* ---------- sesión ---------- */
