@@ -76,6 +76,13 @@ button:disabled,input:disabled{opacity:.6;cursor:default}
 .err{color:var(--bad);min-height:1.4em}
 #lErr:empty{display:none}#login .mut{text-align:center}
 .cel{display:none}
+/* semáforo de órdenes */
+select.est-taller{background:#ffd21f;border-color:#c79f00;color:#1b2027;font-weight:600}
+select.est-term{background:#15803d;border-color:#15803d;color:#fff;font-weight:600}
+select.est-entr{background:#c8141c;border-color:#c8141c;color:#fff;font-weight:600}
+select[class^=est-] option{background:var(--sheet);color:var(--fg)}
+.part.orden{border-left:8px solid;padding-left:10px}
+.part.orden.est-taller{border-left-color:#ffd21f}.part.orden.est-term{border-left-color:#15803d}.part.orden.est-entr{border-left-color:#c8141c}
 .check{display:flex;gap:8px;align-items:center;font-size:.95rem;color:var(--fg)}
 .aviso{border:2px solid var(--acc);border-radius:8px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--sheet)}
 /* celular */

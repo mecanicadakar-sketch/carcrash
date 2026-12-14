@@ -9,14 +9,14 @@ const DATA=[["cliente","Cliente"],["tel","Teléfono"],["ruc","CI / RUC"],["fecha
 const SHOP=[["nombre","Nombre del taller"],["tel","Teléfono / WhatsApp"],["dir","Dirección"],["ciudad","Ciudad"],["ruc","RUC"],["validez","Validez del presupuesto (días)"]];
 const $=s=>document.querySelector(s), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const num=s=>Number(String(s??"").replace(/\D/g,""))||0, fmt=n=>num(n).toLocaleString("es-PY"), gs=n=>(n<0?"-":"")+"Gs. "+Math.abs(n).toLocaleString("es-PY");
-const nro=x=>x.numero?"N.º "+String(x.numero).padStart(5,"0"):"";
+const nro=x=>x.numero?"P-"+String(x.numero).padStart(5,"0"):"";
 const clone=o=>JSON.parse(JSON.stringify(o));
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const ls={del(k){try{localStorage.removeItem(k)}catch{}},get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const fresh=()=>({id:"p"+Date.now(),data:{fecha:today()},items:{},desc:0,obs:""});
 const ADMIN="mecanicadakar@gmail.com";
 const DEMO=new URLSearchParams(location.search).has("demo");
-const freshOT=()=>({id:"o"+Date.now(),data:{fecha:today()},items:{},desc:0,obs:"",estado:"Pendiente",precios:true});
+const freshOT=()=>({id:"o"+Date.now(),data:{fecha:today()},items:{},desc:0,obs:"",estado:"En taller",precios:true});
 let ot=freshOT(), ordenes=[], vista="hoja";
 /* documento que se está editando: la orden o el presupuesto */
 const D=()=>vista==="ordenes"?ot:q, keep=()=>vista==="ordenes"?otDraft():draft(), paint=()=>vista==="ordenes"?otRender():render();
@@ -90,7 +90,7 @@ $("#obs").oninput=e=>{q.obs=e.target.value;draft()};
 
 /* guardados */
 /* solo dígitos: busca por número exacto o por parte de la chapa */
-function matches(s,f){if(!f)return true;const d=f.replace(/^n\.?º?\s*/,"");if(/^\d+$/.test(d))return s.numero===Number(d)||plate(s.data.chapa).includes(d);
+function matches(s,f){if(!f)return true;const d=f.replace(/^(p\s*-?|n\.?º?)\s*/,"");if(/^\d+$/.test(d))return s.numero===Number(d)||plate(s.data.chapa).includes(d);
  return String(s.data.cliente||"").toLowerCase().includes(f)||!!plate(f)&&plate(s.data.chapa).includes(plate(f))}
 $("#buscar").oninput=()=>list();
 function list(){plates();const box=$("#saved");box.replaceChildren();if(!saved.length){box.append(el("div","mut","Los presupuestos que guardes aparecen acá."));return}
@@ -124,7 +124,7 @@ $("#send").onclick=e=>{const n=phone(q.wa||q.data.tel||"");
  e.currentTarget.href="https://wa.me/"+n+"?text="+encodeURIComponent(text())};
 
 /* imagen del presupuesto */
-const fileName=ext=>"presupuesto "+(q.numero?q.numero+" ":"")+(q.data.chapa||q.data.fecha||"").replace(/[^\w -]/g,"")+"."+ext;
+const fileName=ext=>"presupuesto "+(q.numero?nro(q)+" ":"")+(q.data.chapa||q.data.fecha||"").replace(/[^\w -]/g,"")+"."+ext;
 function download(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 async function draw(doc=q,txt=text()){const img=new Image();img.src="auto.jpg";await img.decode();
  const lines=txt.split("\n"),W=1000,c=document.createElement("canvas"),g=c.getContext("2d"),out=[];g.font="22px Barlow, sans-serif";
@@ -161,7 +161,12 @@ $("#pdfSend").onclick=async()=>{if(empty())return;const name=fileName("pdf"),fil
  download(file,name);toast("PDF descargado. Adjuntalo en el chat de WhatsApp.")};
 
 /* ---------- órdenes de trabajo ---------- */
-const ESTADOS=["Pendiente","En proceso","Terminado","Entregado"];
+/* semáforo: en taller amarillo, terminado verde, entregado rojo */
+const ESTADOS=["En taller","Terminado","Entregado"];
+const COLOR={"En taller":"est-taller",Terminado:"est-term",Entregado:"est-entr"};
+/* las órdenes guardadas con un estado que ya no existe pasan a "En taller" */
+const conEstado=x=>COLOR[x.estado]?x:{...x,estado:"En taller"};
+const pintar=s=>s.className=COLOR[s.value]||"";
 const codigo=x=>x.numero?"OT-"+String(x.numero).padStart(5,"0"):"";
 const OTDATA=DATA.map(([k,t,type])=>[k,k==="fecha"?"Fecha de ingreso":t,type]);
 const otDraft=()=>{if(uid)ls.set("ot:"+uid,ot)};
@@ -182,7 +187,7 @@ function otOpciones(){const f=$("#otFrom").value.trim().toLowerCase(),box=$("#ot
 function elegirPresupuesto(id){const antes=saved.find(s=>s.id===ot.presupuesto?.id);
  if(id!==ot.presupuesto?.id&&Object.keys(ot.items).length&&JSON.stringify(ot.items)!==JSON.stringify(antes?.items)&&!confirm("Los trabajos cargados en esta orden se van a reemplazar por los del presupuesto. ¿Continuar?"))return;$("#otFrom").value="";cargarPresupuesto(id)}
 function otForm(){fields($("#oData"),[...OTDATA.filter(d=>d[0]==="chapa"),...OTDATA.filter(d=>d[0]!=="chapa")],ot.data,otDraft);const ch=$("#oData-chapa");ch.setAttribute("list","plates");ch.autocomplete="off";mayus(ch,ot.data);ch.addEventListener("input",()=>{autofill(ot,"#oData",otDraft);otOpciones()});
- $("#otEstado").value=ot.estado;$("#otEntrega").value=ot.entrega||"";$("#otResp").value=ot.responsable||"";$("#otDesc").value=ot.desc?fmt(ot.desc):"";$("#otObs").value=ot.obs;$("#otPrecios").checked=ot.precios!==false;otOpciones();otRender()}
+ $("#otEstado").value=ot.estado;pintar($("#otEstado"));$("#otEntrega").value=ot.entrega||"";$("#otResp").value=ot.responsable||"";$("#otDesc").value=ot.desc?fmt(ot.desc):"";$("#otObs").value=ot.obs;$("#otPrecios").checked=ot.precios!==false;otOpciones();otRender()}
 /* copia datos y trabajos; la orden queda independiente del presupuesto */
 function cargarPresupuesto(id){const p=saved.find(s=>s.id===id);if(!p)return;
  ot.data={...clone(p.data),fecha:ot.data.fecha||today()};ot.items=clone(p.items);ot.desc=p.desc||0;ot.obs=p.obs||"";ot.wa=p.wa||"";delete ot.auto;ot.presupuesto={id:p.id,numero:p.numero};otDraft();otForm();
@@ -194,7 +199,7 @@ function seguro(b,texto){if(b.dataset.ok||!otCambios()){delete b.dataset.ok;b.te
 $("#otEstado").append(...ESTADOS.map(e=>el("option",null,e)));
 $("#otFiltro").append(...["Todos",...ESTADOS].map(e=>el("option",null,e)));
 $("#otFrom").oninput=()=>otOpciones();
-$("#otEstado").onchange=e=>{ot.estado=e.target.value;otDraft()};
+$("#otEstado").onchange=e=>{ot.estado=e.target.value;pintar(e.target);otDraft()};
 $("#otEntrega").oninput=e=>{ot.entrega=e.target.value;otDraft()};
 $("#otResp").oninput=e=>{ot.responsable=e.target.value;otDraft()};
 $("#otDesc").oninput=e=>{ot.desc=num(e.target.value);e.target.value=ot.desc?fmt(ot.desc):"";otDraft();otRender()};
@@ -231,10 +236,10 @@ function otList(){const box=$("#otSaved");box.replaceChildren();if(!ordenes.leng
  const f=$("#otBuscar").value.trim().toLowerCase(),est=$("#otFiltro").value,d=f.replace(/^ot-?\s*/,"");
  const found=ordenes.filter(s=>(est==="Todos"||s.estado===est)&&(!f||(/^\d+$/.test(d)?s.numero===Number(d)||plate(s.data.chapa).includes(d):String(s.data.cliente||"").toLowerCase().includes(f)||!!plate(f)&&plate(s.data.chapa).includes(plate(f)))));
  if(!found.length)box.append(el("div","mut","No se encontró ninguna orden."));
- for(const s of found.sort((a,b)=>(b.numero||0)-(a.numero||0))){const p=el("div","part"),h=el("h3"),a=el("div","acts"),ab=el("button",null,"Abrir"),pd=el("button",null,"PDF"),x=el("button","x","Eliminar"),es=el("select");
+ for(const s of found.sort((a,b)=>(b.numero||0)-(a.numero||0))){const p=el("div","part orden "+COLOR[s.estado]),h=el("h3"),a=el("div","acts"),ab=el("button",null,"Abrir"),pd=el("button",null,"PDF"),x=el("button","x","Eliminar"),es=el("select");
   h.append(el("span",null,[codigo(s),s.data.cliente||"Sin nombre",[s.data.marca,s.data.modelo,s.data.chapa].filter(Boolean).join(" ")].filter(Boolean).join(" · ")),el("span","num",gs(total(s))));
-  es.append(...ESTADOS.map(e=>el("option",null,e)));es.value=s.estado;es.style.width="auto";es.setAttribute("aria-label","Estado de "+codigo(s));
-  es.onchange=async()=>{const n={...s,estado:es.value},c=clone(n);delete c.numero;const {error}=await sb.from("ordenes").upsert({taller_id:uid,id:s.id,datos:c,actualizado:new Date().toISOString()});if(error){es.value=s.estado;return toast("No se pudo cambiar el estado.")}ordenes=ordenes.map(y=>y.id===s.id?n:y);if(ot.id===s.id){ot.estado=n.estado;$("#otEstado").value=n.estado;otDraft()}toast(codigo(s)+": "+n.estado);otList()};
+  es.append(...ESTADOS.map(e=>el("option",null,e)));es.value=s.estado;pintar(es);es.style.width="auto";es.setAttribute("aria-label","Estado de "+codigo(s));
+  es.onchange=async()=>{const n={...s,estado:es.value},c=clone(n);delete c.numero;const {error}=await sb.from("ordenes").upsert({taller_id:uid,id:s.id,datos:c,actualizado:new Date().toISOString()});if(error){es.value=s.estado;return toast("No se pudo cambiar el estado.")}ordenes=ordenes.map(y=>y.id===s.id?n:y);if(ot.id===s.id){ot.estado=n.estado;$("#otEstado").value=n.estado;pintar($("#otEstado"));otDraft()}toast(codigo(s)+": "+n.estado);otList()};
   ab.onclick=()=>{if(ot.id===s.id||seguro(ab,"Abrir"))otAbrir(s)};pd.onclick=()=>otPdf(s);
   x.onclick=async()=>{if(!x.dataset.ok){x.dataset.ok=1;x.textContent="Tocá otra vez para eliminar";return}const {error}=await sb.from("ordenes").delete().eq("taller_id",uid).eq("id",s.id);if(error)return toast("No se pudo eliminar. Probá de nuevo.");ordenes=ordenes.filter(y=>y.id!==s.id);if(ot.id===s.id){ot=freshOT();otDraft();otForm()}otList();list()};
   a.append(es,ab,pd,x);p.append(h,el("div","mut",[s.entrega&&"Entrega: "+s.entrega.split("-").reverse().join("/"),s.responsable,s.presupuesto?.numero&&"Presupuesto "+nro(s.presupuesto)].filter(Boolean).join(" · ")),a);box.append(p)}}
@@ -335,7 +340,7 @@ async function start(session){
  cfg=Object.assign(clone(DEF),row.config||{});if(!cfg.shop.nombre)cfg.shop.nombre=row.nombre;
  saved=p.data.map(x=>({...x.datos,numero:x.numero}));q=ls.get("draft:"+uid)||fresh();
  /* si todavía no se creó la tabla de órdenes, el resto de la app sigue funcionando */
- ordenes=w.error?[]:w.data.map(x=>({...x.datos,numero:x.numero}));ot=ls.get("ot:"+uid)||freshOT();$("#otFalta").hidden=!w.error;
+ ordenes=w.error?[]:w.data.map(x=>conEstado({...x.datos,numero:x.numero}));ot=conEstado(ls.get("ot:"+uid)||freshOT());$("#otFalta").hidden=!w.error;
  $("#t-admin").hidden=!admin;tab("hoja");all();$("#sync").textContent="";show("app");uso();if(admin)talleres()}
 async function logout(){await flush();if(uid){ls.del("draft:"+uid);ls.del("ot:"+uid)}await sb.auth.signOut({scope:"local"})}
 $("#out").onclick=$("#bOut").onclick=$("#mOut").onclick=logout;
