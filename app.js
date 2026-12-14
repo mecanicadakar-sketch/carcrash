@@ -22,6 +22,7 @@ let ot=freshOT(), ordenes=[], vista="hoja";
 const D=()=>vista==="ordenes"?ot:q, keep=()=>vista==="ordenes"?otDraft():draft(), paint=()=>vista==="ordenes"?otRender():render();
 let cfg=clone(DEF), q=fresh(), saved=[], uid=null, who=null, admin=false, sb=null, vence=null, plan=null;
 
+const seguroEliminar=que=>confirm("¿Está seguro de eliminar "+que+"?\nEsta acción no se puede deshacer.");
 function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
 const sub=i=>i.reduce((a,x)=>a+x.p*x.c,0);
 const gross=x=>Object.values(x.items).reduce((a,i)=>a+sub(i),0);
@@ -34,7 +35,7 @@ function header(){const s=cfg.shop,own=String(cfg.logo||"").startsWith("data:ima
 let cfgT,dirty=false;
 function saveCfg(){header();if(DEMO)return;dirty=true;$("#sync").textContent="Guardando…";clearTimeout(cfgT);cfgT=setTimeout(flush,800)}
 async function flush(){clearTimeout(cfgT);if(!dirty||!uid)return;dirty=false;const {error}=await sb.rpc("guardar_config",{c:cfg});if(error){dirty=true;$("#sync").textContent="Sin guardar";toast("No se pudo guardar. Revisá la conexión.")}else $("#sync").textContent="Cambios guardados"}
-function prices(){for(const [k,box] of [["jobs","#pJobs"],["acc","#pAcc"]]){$(box).replaceChildren(...cfg[k].map((r,ix)=>{const d=el("div","price"),n=el("input"),p=el("input"),x=el("button","x","✕");n.value=r.n;n.id=k+"n"+ix;n.setAttribute("aria-label","Nombre");p.value=fmt(r.p);p.id=k+"p"+ix;p.inputMode="numeric";p.setAttribute("aria-label","Precio en guaraníes");x.setAttribute("aria-label","Eliminar "+r.n);n.oninput=()=>{r.n=n.value;saveCfg()};p.oninput=()=>{r.p=num(p.value);p.value=fmt(r.p);saveCfg()};x.onclick=()=>{cfg[k].splice(ix,1);saveCfg();prices()};d.append(n,p,x);return d}))}}
+function prices(){for(const [k,box] of [["jobs","#pJobs"],["acc","#pAcc"]]){$(box).replaceChildren(...cfg[k].map((r,ix)=>{const d=el("div","price"),n=el("input"),p=el("input"),x=el("button","x","✕");n.value=r.n;n.id=k+"n"+ix;n.setAttribute("aria-label","Nombre");p.value=fmt(r.p);p.id=k+"p"+ix;p.inputMode="numeric";p.setAttribute("aria-label","Precio en guaraníes");x.setAttribute("aria-label","Eliminar "+r.n);n.oninput=()=>{r.n=n.value;saveCfg()};p.oninput=()=>{r.p=num(p.value);p.value=fmt(r.p);saveCfg()};x.onclick=()=>{if(!seguroEliminar("«"+r.n+"» de los precios fijos"))return;cfg[k].splice(ix,1);saveCfg();prices()};d.append(n,p,x);return d}))}}
 document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{cfg[b.dataset.add].push(it("Nuevo ítem",0));saveCfg();prices()});
 
 /* plan y vencimiento de la app: los fija el administrador, el taller solo los ve */
@@ -59,7 +60,7 @@ function open_(id){cur=id;const have=D().items[id]||[];rows=[];const body=$("#dB
 const picked=()=>rows.filter(r=>r.on&&r.n.trim()).map(({type,n,p,c})=>({type,n:n.trim(),p,c}));
 function sum(){$("#dSum").textContent=gs(sub(picked()))}
 $("#dOk").onclick=()=>{const p=picked();if(p.length)D().items[cur]=p;else delete D().items[cur];$("#dlg").close();keep();paint()};
-$("#dDel").onclick=()=>{delete D().items[cur];$("#dlg").close();keep();paint()};
+$("#dDel").onclick=()=>{if(!seguroEliminar("la pieza «"+NAMES[cur]+"» y sus trabajos"))return;delete D().items[cur];$("#dlg").close();keep();paint()};
 $("#dClose").onclick=()=>$("#dlg").close();
 
 /* dibujo */
@@ -97,7 +98,7 @@ function list(){plates();const box=$("#saved");box.replaceChildren();if(!saved.l
  const f=$("#buscar").value.trim().toLowerCase(),found=saved.filter(s=>matches(s,f));if(!found.length)box.append(el("div","mut","No se encontró ningún presupuesto."));
  for(const s of found.sort((a,b)=>(b.numero||0)-(a.numero||0))){const d=el("div","part"),h=el("h3");h.append(el("span",null,(nro(s)?nro(s)+" · ":"")+(s.data.cliente||"Sin nombre")+" · "+[s.data.marca,s.data.modelo,s.data.chapa].filter(Boolean).join(" ")),el("span","num",gs(total(s))));
   const a=el("div","acts"),o=el("button",null,"Abrir"),x=el("button","x","Eliminar");o.onclick=()=>{q=clone(s);draft();loadForm();tab("hoja")};
-  x.onclick=async()=>{if(!x.dataset.ok){x.dataset.ok=1;x.textContent="Tocá otra vez para eliminar";return}const {error}=await sb.from("presupuestos").delete().eq("taller_id",uid).eq("id",s.id);if(error)return toast("No se pudo eliminar. Probá de nuevo.");if(s.fotos?.length)await sb.storage.from("fotos").remove(s.fotos);saved=saved.filter(y=>y.id!==s.id);if(q.id===s.id){q=fresh();draft();loadForm()}list();otOpciones()};
+  x.onclick=async()=>{if(!seguroEliminar("el presupuesto "+nro(s)+" de "+(s.data.cliente||"Sin nombre")))return;const {error}=await sb.from("presupuestos").delete().eq("taller_id",uid).eq("id",s.id);if(error)return toast("No se pudo eliminar. Probá de nuevo.");if(s.fotos?.length)await sb.storage.from("fotos").remove(s.fotos);saved=saved.filter(y=>y.id!==s.id);if(q.id===s.id){q=fresh();draft();loadForm()}list();otOpciones()};
   const w=el("button",null,"Crear orden de trabajo"),ya=ordenes.filter(y=>y.presupuesto?.id===s.id);w.onclick=()=>{ot=freshOT();$("#otFrom").value="";tab("ordenes");cargarPresupuesto(s.id)};
   a.append(o,w,x);d.append(h,el("div","mut",[s.data.fecha,ya.length&&"Orden: "+ya.map(codigo).join(", ")].filter(Boolean).join(" · ")),a);box.append(d)}}
 async function uso(){const {data}=await sb.rpc("mi_uso");$("#uso").textContent=data?"Plan "+data.plan+": "+data.usados+(data.limite?" de "+data.limite:"")+" presupuestos este mes":""}
@@ -190,7 +191,7 @@ function otForm(){fields($("#oData"),[...OTDATA.filter(d=>d[0]==="chapa"),...OTD
  $("#otEstado").value=ot.estado;pintar($("#otEstado"));$("#otEntrega").value=ot.entrega||"";$("#otDesc").value=ot.desc?fmt(ot.desc):"";$("#otObs").value=ot.obs;$("#otPrecios").checked=ot.precios!==false;otOpciones();otRender()}
 /* copia datos y trabajos; la orden queda independiente del presupuesto */
 function cargarPresupuesto(id){const p=saved.find(s=>s.id===id);if(!p)return;
- ot.data={...clone(p.data),fecha:ot.data.fecha||today()};ot.items=clone(p.items);ot.desc=p.desc||0;ot.obs=p.obs||"";ot.wa=p.wa||"";delete ot.auto;ot.pagos={};ot.presupuesto={id:p.id,numero:p.numero};otDraft();otForm();
+ ot.data={...clone(p.data),fecha:ot.data.fecha||today()};ot.items=clone(p.items);ot.desc=p.desc||0;ot.obs=p.obs||"";ot.wa=p.wa||"";delete ot.auto;ot.pagos=Object.fromEntries(Object.entries(ot.pagos||{}).filter(([,p])=>p.pagado));ot.presupuesto={id:p.id,numero:p.numero};otDraft();otForm();
  const ya=ordenes.find(x=>x.id!==ot.id&&x.presupuesto?.id===p.id);toast(ya?"Atención: este presupuesto ya tiene la orden "+codigo(ya):"Presupuesto "+nro(p)+" cargado")}
 const otVacia=x=>!Object.keys(x.items).length&&!x.obs.trim();
 const otCambios=()=>{const g=ordenes.find(x=>x.id===ot.id);return g?JSON.stringify(g)!==JSON.stringify(ot):!otVacia(ot)||OTDATA.some(([k])=>k!=="fecha"&&ot.data[k])};
@@ -223,7 +224,8 @@ $("#otSend").onclick=e=>{const n=phone(ot.wa||ot.data.tel||"");
 
 async function otPersist(){const c=clone(ot);delete c.numero;marcar(c);
  /* descartar pagos de trabajos que ya no están en la orden */
- const vivos=new Set(lineas(c).map(l=>l.k));for(const k in c.pagos)if(!vivos.has(k))delete c.pagos[k];
+ const vivos=new Set(lineas(c).map(l=>l.k));for(const k in c.pagos)if(!vivos.has(k)&&!c.pagos[k].pagado)delete c.pagos[k];
+ const antes=ordenes.find(x=>x.id===c.id)?.pagos||{};for(const k in antes)if(antes[k].pagado)(c.pagos=c.pagos||{})[k]=antes[k];
  const {error}=await sb.from("ordenes").upsert({taller_id:uid,id:c.id,datos:c,actualizado:new Date().toISOString()});if(error)return null;
  const r=await sb.from("ordenes").select("numero").eq("taller_id",uid).eq("id",c.id).maybeSingle();if(r.data?.numero)c.numero=r.data.numero;
  ordenes=ordenes.filter(x=>x.id!==c.id).concat(c);return c}
@@ -243,13 +245,13 @@ function otList(){const box=$("#otSaved");box.replaceChildren();if(!ordenes.leng
   es.append(...ESTADOS.map(e=>el("option",null,e)));es.value=s.estado;pintar(es);es.style.width="auto";es.setAttribute("aria-label","Estado de "+codigo(s));
   es.onchange=async()=>{const n={...s,estado:es.value};marcar(n);const c=clone(n);delete c.numero;const {error}=await sb.from("ordenes").upsert({taller_id:uid,id:s.id,datos:c,actualizado:new Date().toISOString()});if(error){es.value=s.estado;return toast("No se pudo cambiar el estado.")}ordenes=ordenes.map(y=>y.id===s.id?n:y);if(ot.id===s.id){ot.estado=n.estado;ot.terminado=n.terminado;$("#otEstado").value=n.estado;pintar($("#otEstado"));otDraft()}toast(codigo(s)+": "+n.estado);otList()};
   ab.onclick=()=>{if(ot.id===s.id||seguro(ab,"Abrir"))otAbrir(s)};pd.onclick=()=>otPdf(s);
-  x.onclick=async()=>{if(!x.dataset.ok){x.dataset.ok=1;x.textContent="Tocá otra vez para eliminar";return}const {error}=await sb.from("ordenes").delete().eq("taller_id",uid).eq("id",s.id);if(error)return toast("No se pudo eliminar. Probá de nuevo.");ordenes=ordenes.filter(y=>y.id!==s.id);if(ot.id===s.id){ot=freshOT();otDraft();otForm()}otList();list()};
+  x.onclick=async()=>{if(!seguroEliminar("la orden "+codigo(s)+" de "+(s.data.cliente||"Sin nombre")+(Object.values(s.pagos||{}).some(p=>p.pagado)?" (también se borran sus pagos registrados)":"")))return;const {error}=await sb.from("ordenes").delete().eq("taller_id",uid).eq("id",s.id);if(error)return toast("No se pudo eliminar. Probá de nuevo.");ordenes=ordenes.filter(y=>y.id!==s.id);if(ot.id===s.id){ot=freshOT();otDraft();otForm()}otList();list()};
   a.append(es,ab,pd,x);p.append(h,el("div","mut",[s.entrega&&"Entrega: "+s.entrega.split("-").reverse().join("/"),s.responsable,s.presupuesto?.numero&&"Presupuesto "+nro(s.presupuesto)].filter(Boolean).join(" · ")),a);box.append(p)}}
 
 /* ---------- personal y pagos ---------- */
 function staffList(){$("#pStaff").replaceChildren(...cfg.staff.map((s,ix)=>{const d=el("div","staff"),x=el("button","x","✕");x.type="button";x.setAttribute("aria-label","Quitar "+(s.n||"persona"));
  for(const [k,t,type] of [["n","Nombre","text"],["tel","Teléfono","tel"],["pct","% mano de obra","text"]]){const l=el("label",null,t),i=el("input");i.id="st-"+k+ix;i.type=type;i.value=s[k]||"";if(k==="pct")i.inputMode="numeric";i.oninput=()=>{if(k==="pct"){s.pct=Math.min(100,num(i.value));i.value=s.pct||""}else s[k]=i.value;saveCfg()};l.append(i);d.append(l)}
- x.onclick=()=>{if(!x.dataset.ok){x.dataset.ok=1;x.textContent="Tocá otra vez para quitar";return}cfg.staff.splice(ix,1);saveCfg();staffList();pagos()};d.append(x);return d}))}
+ x.onclick=()=>{if(!seguroEliminar("a "+(s.n||"esta persona")+" del personal"))return;cfg.staff.splice(ix,1);saveCfg();staffList();pagos()};d.append(x);return d}))}
 $("#staffAdd").onclick=()=>{cfg.staff.push({id:"t"+Date.now(),n:"",tel:"",pct:0});saveCfg();staffList();$("#st-n"+(cfg.staff.length-1)).focus()};
 /* cada trabajo de la orden, con una clave que no cambia al editar la pieza */
 function lineas(x){const out=[],visto={};for(const id in x.items)for(const i of x.items[id]){let k=id+"|"+i.type+"|"+i.n;visto[k]=(visto[k]||0)+1;if(visto[k]>1)k+="|"+visto[k];out.push({k,id,i})}return out}
@@ -268,22 +270,42 @@ function otPersonal(){const r=$("#otResp"),nombres=[...new Set(cfg.staff.map(s=>
  if(jefe&&ls_.some(l=>!ot.pagos?.[l.k])){const b=el("button",null,"Asignar a "+jefe.n+" los trabajos sin técnico");b.type="button";b.onclick=()=>{for(const l of ls_)if(!ot.pagos?.[l.k])asignar(l.k,jefe.id,l.i);otDraft();otPersonal()};box.append(b)}
  ls_.forEach((l,ix)=>{const p=ot.pagos?.[l.k],d=el("div","pago"),s=el("select"),m=el("input"),quienes=cfg.staff.filter(y=>y.n.trim()).map(y=>[y.id,y.n]);if(p&&!quienes.some(y=>y[0]===p.tec))quienes.push([p.tec,p.nom]);
   d.append(el("span",null,NAMES[l.id]+" · "+l.i.n+" ("+gs(l.i.p*l.i.c)+")"));
-  s.id="pgt"+ix;s.setAttribute("aria-label","Técnico para "+l.i.n);s.append(...[["","Sin asignar"],...quienes].map(([v,n])=>{const o=el("option",null,n);o.value=v;return o}));s.value=p?.tec||"";s.onchange=()=>{asignar(l.k,s.value,l.i);otDraft();otPersonal()};
-  m.id="pgm"+ix;m.inputMode="numeric";m.placeholder="Pago Gs.";m.setAttribute("aria-label","Pago por "+l.i.n);m.disabled=!p;m.value=p?.monto?fmt(p.monto):"";m.oninput=()=>{p.monto=num(m.value);m.value=p.monto?fmt(p.monto):"";otDraft();sumar()};
-  d.append(s,m);box.append(d)});
+  s.id="pgt"+ix;s.setAttribute("aria-label","Técnico para "+l.i.n);s.append(...[["","Sin asignar"],...quienes].map(([v,n])=>{const o=el("option",null,n);o.value=v;return o}));s.value=p?.tec||"";s.disabled=!!p?.pagado;s.onchange=()=>{asignar(l.k,s.value,l.i);otDraft();otPersonal()};
+  m.id="pgm"+ix;m.inputMode="numeric";m.placeholder="Pago Gs.";m.setAttribute("aria-label","Pago por "+l.i.n);m.disabled=!p||!!p.pagado;m.value=p?.monto?fmt(p.monto):"";m.oninput=()=>{p.monto=num(m.value);m.value=p.monto?fmt(p.monto):"";otDraft();sumar()};
+  d.append(s,m);if(p?.pagado)d.append(el("span","mut","✓ Pagado el "+dmy(p.pagado)+" (se cambia desde Taller)"));box.append(d)});
  sumar();box.append(total_)}
 /* fecha en que se terminó: decide en qué período se paga */
 const marcar=x=>{if(x.estado==="En taller")delete x.terminado;else x.terminado=x.terminado||today()};
 const dmy=v=>v.split("-").reverse().join("/");
-function pagos(){const box=$("#pgLista"),de=$("#pgDesde"),a=$("#pgHasta");de.value=de.value||today().slice(0,8)+"01";a.value=a.value||today();box.replaceChildren();
- const por=new Map();for(const x of [...ordenes].sort((m,n)=>(m.numero||0)-(n.numero||0))){const f=x.terminado||x.data.fecha||"";if(x.estado==="En taller"||f<de.value||f>a.value)continue;
-  for(const l of lineas(x)){const p=x.pagos?.[l.k];if(!p)continue;const t=por.get(p.tec)||{nom:cfg.staff.find(s=>s.id===p.tec)?.n||p.nom,total:0,filas:[]};t.total+=p.monto;t.filas.push({texto:codigo(x)+" · "+[x.data.chapa,NAMES[l.id],l.i.n].filter(Boolean).join(" · "),monto:p.monto});por.set(p.tec,t)}}
- if(!por.size)return box.append(el("div","mut","No hay trabajos asignados en órdenes terminadas en estas fechas."));
- for(const [id,t] of por){const d=el("div","part"),h=el("h3"),det=el("details"),w=el("a","btn wa","Enviar detalle por WhatsApp"),tel=phone(cfg.staff.find(s=>s.id===id)?.tel||"");h.append(el("span",null,t.nom),el("span","num",gs(t.total)));
-  det.append(el("summary",null,t.filas.length+(t.filas.length===1?" trabajo":" trabajos")));for(const f of t.filas){const r=el("div","row");r.append(el("span",null,f.texto),el("span",null,gs(f.monto)));det.append(r)}
-  w.target="_blank";w.rel="noopener";w.href="https://wa.me/"+(tel.length>=10?tel:"")+"?text="+encodeURIComponent(["*"+(cfg.shop.nombre||"Taller")+"*","Trabajos de "+t.nom+" del "+dmy(de.value)+" al "+dmy(a.value),"",...t.filas.map(f=>"• "+f.texto+": "+gs(f.monto)),"","*TOTAL: "+gs(t.total)+"*"].join("\n"));
-  d.append(h,det,w);box.append(d)}}
-$("#pgDesde").onchange=$("#pgHasta").onchange=()=>pagos();
+/* guarda solo la orden; el número lo mantiene la base */
+async function guardarOrden(x){const c=clone(x);delete c.numero;const {error}=await sb.from("ordenes").upsert({taller_id:uid,id:x.id,datos:c,actualizado:new Date().toISOString()});if(error)return false;ordenes=ordenes.map(y=>y.id===x.id?x:y);return true}
+/* marca o desmarca trabajos pagados (filas: [{id de orden, clave, texto}]) */
+async function liquidar(filas,pagado){let fallo=false;
+ for(const id of new Set(filas.map(f=>f.orden))){const x=clone(ordenes.find(y=>y.id===id)),mias=filas.filter(f=>f.orden===id);
+  for(const f of mias){const p=x.pagos[f.k];if(pagado){p.pagado=today();p.texto=f.texto}else{delete p.pagado;delete p.texto}}
+  if(!await guardarOrden(x)){fallo=true;continue}
+  /* si esa orden está abierta en el editor, que no quede con el dato viejo */
+  if(ot.id===id){for(const f of mias)if(ot.pagos?.[f.k]){const {pagado,texto}=x.pagos[f.k];Object.assign(ot.pagos[f.k],{pagado,texto});if(!pagado){delete ot.pagos[f.k].pagado;delete ot.pagos[f.k].texto}}otDraft()}}
+ toast(fallo?"No se pudo guardar. Revisá la conexión.":pagado?"Marcado como pagado":"Vuelve a pendientes");otList();pagos()}
+/* borra el pago de ese trabajo; la orden y el trabajo quedan como estaban */
+async function quitarPago(f){const x=clone(ordenes.find(y=>y.id===f.orden));delete x.pagos[f.k];
+ if(!await guardarOrden(x)){toast("No se pudo eliminar. Revisá la conexión.");return pagos()}
+ if(ot.id===f.orden&&ot.pagos){delete ot.pagos[f.k];otDraft()}toast("Pago eliminado");otList();pagos()}
+function pagos(){const box=$("#pgLista"),de=$("#pgDesde"),a=$("#pgHasta"),ver=$("#pgVer").value==="pag";de.value=de.value||today().slice(0,8)+"01";a.value=a.value||today();box.replaceChildren();
+ $("#pgL1").hidden=$("#pgL2").hidden=!ver;$("#pgAyuda").textContent=ver?"Trabajos ya liquidados, según el día en que los marcaste como pagados.":"Todo lo que falta pagar de órdenes terminadas o entregadas. Marcá cada trabajo cuando lo liquides.";
+ const por=new Map();for(const x of [...ordenes].sort((m,n)=>(m.numero||0)-(n.numero||0))){const ls_=lineas(x);
+  for(const [k,p] of Object.entries(x.pagos||{})){if(ver?!(p.pagado&&p.pagado>=de.value&&p.pagado<=a.value):(p.pagado||x.estado==="En taller"))continue;
+   const l=ls_.find(y=>y.k===k);if(!l&&!p.pagado)continue;
+   const texto=p.pagado&&p.texto||codigo(x)+" · "+[x.data.chapa,NAMES[l.id],l.i.n].filter(Boolean).join(" · ");
+   const t=por.get(p.tec)||{nom:cfg.staff.find(s=>s.id===p.tec)?.n||p.nom,total:0,filas:[]};t.total+=p.monto;t.filas.push({orden:x.id,k,texto,monto:p.monto,pagado:p.pagado});por.set(p.tec,t)}}
+ if(!por.size)return box.append(el("div","mut",ver?"No hay pagos marcados en estas fechas.":"No hay pagos pendientes."));
+ for(const [id,t] of por){const d=el("div","part"),h=el("h3"),acts=el("div","acts"),w=el("a","btn wa","Enviar detalle por WhatsApp"),tel=phone(cfg.staff.find(s=>s.id===id)?.tel||"");h.append(el("span",null,t.nom),el("span","num",gs(t.total)));d.append(h);
+  for(const f of t.filas){const r=el("label","check"),c=el("input");c.type="checkbox";c.checked=!!f.pagado;c.setAttribute("aria-label","Pagado: "+f.texto);c.onchange=()=>{c.disabled=true;liquidar([f],c.checked)};r.append(c,el("span",null,f.texto+(f.pagado?" · pagado el "+dmy(f.pagado):"")),el("span","num",gs(f.monto)));
+   const fila=el("div","pgFila"),x=el("button","x","Eliminar");x.type="button";x.setAttribute("aria-label","Eliminar "+f.texto);x.onclick=async()=>{if(!seguroEliminar("el pago de "+gs(f.monto)+" a "+t.nom+" ("+f.texto+")"))return;x.disabled=true;await quitarPago(f)};fila.append(r,x);d.append(fila)}
+  if(!ver){const b=el("button","pri","Marcar todo como pagado");b.type="button";b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Tocá otra vez para confirmar "+gs(t.total);return}b.disabled=true;liquidar(t.filas,true)};acts.append(b)}
+  w.target="_blank";w.rel="noopener";w.href="https://wa.me/"+(tel.length>=10?tel:"")+"?text="+encodeURIComponent(["*"+(cfg.shop.nombre||"Taller")+"*",(ver?"Pagos a "+t.nom+" del "+dmy(de.value)+" al "+dmy(a.value):"Pendiente de pago a "+t.nom),"",...t.filas.map(f=>"• "+f.texto+": "+gs(f.monto)),"","*TOTAL: "+gs(t.total)+"*"].join("\n"));
+  acts.append(w);d.append(acts);box.append(d)}}
+$("#pgDesde").onchange=$("#pgHasta").onchange=$("#pgVer").onchange=()=>pagos();
 
 /* pestañas */
 const TABS=[["hoja","Presupuesto"],["lista","Guardados"],["ordenes","Órdenes"],["precios","Precios fijos"],["taller","Taller"],["planes","Planes y precios"],["admin","Administrador"]];
@@ -299,13 +321,13 @@ async function shrink(file,max,quality){const img=await createImageBitmap(file);
 async function fotos(){const box=$("#fotos"),paths=q.fotos||[],id=q.id;box.replaceChildren();if(!paths.length||!uid)return;
  const {data,error}=await sb.storage.from("fotos").createSignedUrls(paths,3600);if(error||q.id!==id)return;
  box.replaceChildren(...data.map((f,i)=>{const fig=el("figure"),a=el("a"),im=el("img"),x=el("button","x","Quitar");a.href=f.signedUrl;a.target="_blank";a.rel="noopener";im.src=f.signedUrl;im.alt="Foto "+(i+1);a.append(im);
-  x.onclick=async()=>{const p=paths[i];q.fotos=q.fotos.filter(y=>y!==p);draft();if(await persist()){await sb.storage.from("fotos").remove([p])}fotos()};fig.append(a,x);return fig}))}
+  x.onclick=async()=>{if(!seguroEliminar("esta foto"))return;const p=paths[i];q.fotos=q.fotos.filter(y=>y!==p);draft();if(await persist()){await sb.storage.from("fotos").remove([p])}fotos()};fig.append(a,x);return fig}))}
 $("#camBtn").onclick=()=>$("#cam").click();
 $("#cam").onchange=$("#foto").onchange=async e=>{const files=[...e.target.files],target=q,owner=uid;e.target.value="";if(!files.length)return;toast("Subiendo fotos…");let fail=0;
  for(const [i,f] of files.entries()){try{const b=await(await shrink(f,1280,.82)).blob();const path=owner+"/"+target.id+"/"+Date.now()+"-"+i+".jpg";const {error}=await sb.storage.from("fotos").upload(path,b,{contentType:"image/jpeg"});if(error)throw error;target.fotos=(target.fotos||[]).concat(path)}catch{fail++}}
  if(q===target){draft();if(!await persist())fail++;fotos()}toast(limite?noGuardo():fail?"Alguna foto no se pudo subir.":"Fotos guardadas")};
 $("#logoFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{cfg.logo=(await shrink(f,600,.9)).canvas.toDataURL("image/jpeg",.9);saveCfg()}catch{toast("No se pudo leer esa imagen.")}};
-$("#logoDel").onclick=()=>{delete cfg.logo;saveCfg()};
+$("#logoDel").onclick=()=>{if(cfg.logo&&!seguroEliminar("el logo de tu taller"))return;delete cfg.logo;saveCfg()};
 
 /* ---------- administrador ---------- */
 const CONTACTO=[["contacto","Nombre de contacto"],["telefono","Teléfono","tel"],["direccion","Dirección"],["ruc_factura","RUC de facturación"]];
@@ -343,7 +365,7 @@ $("#fNew").onsubmit=async e=>{e.preventDefault();const msg=$("#nMsg"),btn=e.subm
 
 /* ---------- sesión ---------- */
 const show=id=>{for(const k of ["login","blocked","mfa","app"])$("#"+k).hidden=k!==id};
-function reset(){clearTimeout(cfgT);dirty=false;uid=null;who=null;admin=false;factor=null;vence=null;plan=null;cfg=clone(DEF);q=fresh();saved=[];ot=freshOT();ordenes=[];$("#otFalta").hidden=true;$("#otBuscar").value=$("#otFrom").value=$("#pgDesde").value=$("#pgHasta").value="";$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
+function reset(){clearTimeout(cfgT);dirty=false;uid=null;who=null;admin=false;factor=null;vence=null;plan=null;cfg=clone(DEF);q=fresh();saved=[];ot=freshOT();ordenes=[];$("#otFalta").hidden=true;$("#otBuscar").value=$("#otFrom").value=$("#pgDesde").value=$("#pgHasta").value="";$("#pgVer").value="pend";$("#talleres").replaceChildren();$("#nMsg").textContent="";if($("#dlg").open)$("#dlg").close()}
 function blocked(m){$("#bMsg").textContent=m;show("blocked")}
 /* segundo paso del administrador: código de una app de autenticación (TOTP) */
 let factor=null;
@@ -392,7 +414,7 @@ function demo(){
  q={id:"demo",numero:1,data:{fecha:today(),cliente:"Cliente de ejemplo",tel:"0981 000 000",marca:"Toyota",modelo:"Corolla",anio:"2018",chapa:"ABC 123",color:"Rojo"},items:{capo:[{type:"t",n:"Chapería (enderezado)",p:250000,c:1},{type:"t",n:"Pintura completa del panel",p:450000,c:1}],par_del:[{type:"a",n:"Paragolpes nuevo",p:1200000,c:1}]},desc:0,obs:""};
  admin=false;all();
  $("#t-admin").hidden=$("#t-lista").hidden=true;$("#t-planes").hidden=$("#demoBar").hidden=false;
- document.querySelectorAll("#fData input,#wa,#v-precios input,#v-precios button,#v-taller input,#v-taller button,#save,#copy,#png,#pdf,#pdfSend,#nuevo,#foto,#camBtn,#oData input,#otSave,#otPdf,#otNuevo,#otFrom,#staffAdd,#pgDesde,#pgHasta").forEach(e=>e.disabled=true);
+ document.querySelectorAll("#fData input,#wa,#v-precios input,#v-precios button,#v-taller input,#v-taller button,#save,#copy,#png,#pdf,#pdfSend,#nuevo,#foto,#camBtn,#oData input,#otSave,#otPdf,#otNuevo,#otFrom,#staffAdd,#pgVer,#pgDesde,#pgHasta").forEach(e=>e.disabled=true);
  $("#otSend").removeAttribute("href");$("#otSend").onclick=()=>toast("En la demostración no se envían órdenes.");
  const s=$("#send");s.removeAttribute("href");s.style.opacity=".6";s.onclick=()=>toast("En la demostración no se envían presupuestos.");
  $("#verPlanes").onclick=()=>{tab("planes");$("#nav").scrollIntoView()};

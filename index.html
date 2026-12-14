@@ -79,6 +79,9 @@ button:disabled,input:disabled{opacity:.6;cursor:default}
 .staff{display:grid;grid-template-columns:minmax(0,1fr) 180px 120px auto;gap:8px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:8px}
 .pago{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .pago span{grid-column:1/-1;font-size:.9rem}.pago input{text-align:right}
+.pgFila{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}
+#pgLista .check{flex:1;min-width:0;margin:0;grid-auto-flow:column}
+#pgLista .check span:nth-child(2){flex:1}
 /* semáforo de órdenes */
 select.est-taller{background:#ffd21f;border-color:#c79f00;color:#1b2027;font-weight:600}
 select.est-term{background:#15803d;border-color:#15803d;color:#fff;font-weight:600}
@@ -197,8 +200,8 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
  <section class="sh"><h2>Datos del taller</h2><div class="mut">Salen en el encabezado del presupuesto.</div><div class="fields" id="fShop"></div>
  <label>Logo de tu taller<input id="logoFile" type="file" accept="image/*"></label><div><button id="logoDel">Volver al logo original</button></div></section>
  <section class="sh" style="margin-top:14px"><h2>Técnicos y personal</h2><div class="mut">Se eligen en las órdenes de trabajo. El porcentaje es opcional: calcula solo el pago sobre la mano de obra.</div><div id="pStaff" class="wrap"></div><div><button type="button" id="staffAdd">Agregar persona</button></div></section>
- <section class="sh" style="margin-top:14px" id="pagosSec"><h2>Pagos al personal</h2><div class="mut">Suma los trabajos de las órdenes terminadas o entregadas entre estas fechas (cuenta el día en que se terminaron).</div>
-  <div class="fields"><label>Desde<input id="pgDesde" type="date"></label><label>Hasta<input id="pgHasta" type="date"></label></div><div id="pgLista" class="wrap"></div></section>
+ <section class="sh" style="margin-top:14px" id="pagosSec"><h2>Pagos al personal</h2><div class="mut" id="pgAyuda"></div>
+  <div class="fields"><label>Ver<select id="pgVer"><option value="pend">Pendientes de pago</option><option value="pag">Ya pagados</option></select></label><label id="pgL1">Pagados desde<input id="pgDesde" type="date"></label><label id="pgL2">Hasta<input id="pgHasta" type="date"></label></div><div id="pgLista" class="wrap"></div></section>
 </main>
 
 <main id="v-lista" hidden>
