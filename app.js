@@ -39,7 +39,18 @@ function prices(){for(const [k,box] of [["jobs","#pJobs"],["acc","#pAcc"]]){$(bo
 document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{cfg[b.dataset.add].push(it("Nuevo ítem",0));saveCfg();prices()});
 
 /* plan y vencimiento de la app: los fija el administrador, el taller solo los ve */
-const PLANES={A:"50 presupuestos por mes · Gs. 50.000 por mes",B:"100 presupuestos por mes · Gs. 100.000 por mes",C:"Presupuestos ilimitados · Gs. 200.000 por mes"};
+const CUPOS={A:"50 presupuestos por mes",B:"100 presupuestos por mes",C:"Presupuestos ilimitados"};
+/* valores de respaldo: los vigentes se guardan en la tabla precios y los cambia el administrador */
+const PRECIOS={A:{precio:50000,promo:""},B:{precio:100000,promo:"Pagando semestral te regalamos un mes gratis: solo pagás Gs. 500.000"},C:{precio:200000,promo:"Pagando 12 meses pagás solo 10 (2 gratis): Gs. 2.000.000 el año"}};
+const PLANES={};
+function verPrecios(){for(const k in CUPOS){const {precio,promo}=PRECIOS[k],m="Gs. "+fmt(precio);PLANES[k]=CUPOS[k]+" · "+m+" por mes";$("#pr"+k).textContent=m;$("#promo"+k).textContent=promo;$("#promo"+k).hidden=!promo}}
+verPrecios();
+async function cargarPrecios(cli){const {data,error}=await cli.from("precios").select("plan,precio,promo");if(!error)for(const r of data)if(PRECIOS[r.plan])PRECIOS[r.plan]={precio:r.precio,promo:r.promo||""};verPrecios();return !error}
+async function preciosAdmin(){const ok=await cargarPrecios(sb);$("#prFalta").hidden=ok;$("#prGuardar").disabled=!ok;
+ $("#prCampos").replaceChildren(...Object.keys(CUPOS).map(k=>{const d=el("div","fields"),p=campo("pp-"+k,"Plan "+k+" · precio por mes (Gs.)",fmt(PRECIOS[k].precio)),m=campo("pm-"+k,"Plan "+k+" · texto de la promoción (opcional)",PRECIOS[k].promo),i=p.lastElementChild;i.inputMode="numeric";i.required=true;i.oninput=()=>i.value=i.value.replace(/\D/g,"")?fmt(i.value):"";d.append(p,m);return d}))}
+$("#fPrecios").onsubmit=async e=>{e.preventDefault();const filas=Object.keys(CUPOS).map(k=>({plan:k,precio:num($("#pp-"+k).value),promo:$("#pm-"+k).value.trim()}));
+ if(filas.some(f=>!f.precio))return toast("Cargá el precio de los tres planes.");const b=$("#prGuardar");b.disabled=true;const {error}=await sb.from("precios").upsert(filas);b.disabled=false;
+ if(error)return toast("No se pudieron guardar los precios.");for(const f of filas)PRECIOS[f.plan]={precio:f.precio,promo:f.promo};verPrecios();const pl=$("#fShop-plan .mut:last-child");if(pl)pl.textContent=PLANES[plan];toast("Precios actualizados")};
 /* texto fijo, sin casilla: el taller no puede escribir acá */
 function dato(id,titulo,valor,nota){const d=el("div","dato"),v=el("strong",null,valor);d.id="fShop-"+id;d.append(el("span","mut",titulo),v);if(nota)d.append(nota);$("#fShop").lastElementChild.before(d)}
 function planField(){if(DEMO||!PLANES[plan])return;dato("plan","Plan contratado","Plan "+plan,el("span","mut",PLANES[plan]))}
@@ -404,12 +415,13 @@ async function start(session){
  saved=p.data.map(x=>({...x.datos,numero:x.numero}));q=ls.get("draft:"+uid)||fresh();
  /* si todavía no se creó la tabla de órdenes, el resto de la app sigue funcionando */
  ordenes=w.error?[]:w.data.map(x=>conEstado({...x.datos,numero:x.numero}));ot=conEstado(ls.get("ot:"+uid)||freshOT());$("#otFalta").hidden=!w.error;
- $("#t-admin").hidden=!admin;tab("hoja");all();$("#sync").textContent="";show("app");uso();if(admin)talleres()}
+ $("#t-admin").hidden=!admin;tab("hoja");all();$("#sync").textContent="";show("app");uso();if(admin){talleres();preciosAdmin()}}
 async function logout(){await flush();if(uid){ls.del("draft:"+uid);ls.del("ot:"+uid)}await sb.auth.signOut({scope:"local"})}
 $("#out").onclick=$("#bOut").onclick=$("#mOut").onclick=logout;
 window.addEventListener("beforeunload",e=>{if(dirty){flush();e.preventDefault()}});
 
 function demo(){
+ if(window.supabase&&/\.supabase\.co\/?$/.test(CONFIG.url))cargarPrecios(supabase.createClient(CONFIG.url,CONFIG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}));
  cfg.shop={nombre:"Taller de ejemplo",tel:"0981 000 000",dir:"Encarnación"};
  q={id:"demo",numero:1,data:{fecha:today(),cliente:"Cliente de ejemplo",tel:"0981 000 000",marca:"Toyota",modelo:"Corolla",anio:"2018",chapa:"ABC 123",color:"Rojo"},items:{capo:[{type:"t",n:"Chapería (enderezado)",p:250000,c:1},{type:"t",n:"Pintura completa del panel",p:450000,c:1}],par_del:[{type:"a",n:"Paragolpes nuevo",p:1200000,c:1}]},desc:0,obs:""};
  admin=false;all();
@@ -424,6 +436,7 @@ if(DEMO)demo();
 else if(!window.supabase||!/\.supabase\.co\/?$/.test(CONFIG.url)||/PEGAR/.test(CONFIG.key)){show("login");$("#lErr").textContent="Falta configurar la conexión en config.js (ver LEEME)."}
 else{
  sb=supabase.createClient(CONFIG.url,CONFIG.key);
+ cargarPrecios(sb);
  $("#google").onclick=async()=>{$("#lErr").textContent="";const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/",queryParams:{prompt:"select_account"}}});if(error)$("#lErr").textContent="No se pudo ingresar. Probá de nuevo."};
  if(/error_description=/.test(location.hash+location.search))$("#lErr").textContent="No se pudo ingresar con Google. Probá de nuevo.";
  /* setTimeout: no llamar a Supabase dentro del propio aviso de sesión */

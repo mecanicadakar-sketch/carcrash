@@ -210,11 +210,11 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
 
 <main id="v-planes" hidden class="wrap">
  <section class="sh"><h2>Planes y precios</h2><div class="planes">
-  <article class="plan"><h3>Plan A</h3><div class="precio">Gs. 50.000<small> por mes</small></div><div>Hasta 50 presupuestos por mes</div>
+  <article class="plan"><h3>Plan A</h3><div class="precio"><span id="prA">Gs. 50.000</span><small> por mes</small></div><div>Hasta 50 presupuestos por mes</div><div class="promo" id="promoA" hidden></div>
    <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/595975635770?text=Hola%2C%20quiero%20la%20app%20Car%20Crash%20con%20el%20Plan%20A">Quiero el Plan A</a></article>
-  <article class="plan"><h3>Plan B</h3><div class="precio">Gs. 100.000<small> por mes</small></div><div>Hasta 100 presupuestos por mes</div><div class="promo">Pagando semestral te regalamos un mes gratis: solo pagás Gs. 500.000</div>
+  <article class="plan"><h3>Plan B</h3><div class="precio"><span id="prB">Gs. 100.000</span><small> por mes</small></div><div>Hasta 100 presupuestos por mes</div><div class="promo" id="promoB">Pagando semestral te regalamos un mes gratis: solo pagás Gs. 500.000</div>
    <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/595975635770?text=Hola%2C%20quiero%20la%20app%20Car%20Crash%20con%20el%20Plan%20B">Quiero el Plan B</a></article>
-  <article class="plan"><h3>Plan C</h3><div class="precio">Gs. 200.000<small> por mes</small></div><div>Presupuestos ilimitados</div><div class="promo">Pagando 12 meses pagás solo 10 (2 gratis): Gs. 2.000.000 el año</div>
+  <article class="plan"><h3>Plan C</h3><div class="precio"><span id="prC">Gs. 200.000</span><small> por mes</small></div><div>Presupuestos ilimitados</div><div class="promo" id="promoC">Pagando 12 meses pagás solo 10 (2 gratis): Gs. 2.000.000 el año</div>
    <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/595975635770?text=Hola%2C%20quiero%20la%20app%20Car%20Crash%20con%20el%20Plan%20C">Quiero el Plan C</a></article>
  </div>
  <div>Pagos y adquisición de la app: <a href="https://wa.me/595975635770" target="_blank" rel="noopener">+595 975 635770</a></div></section>
@@ -244,6 +244,9 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
    <label>Vence (opcional)<input id="nVence" type="date"></label>
    <div><button class="pri">Autorizar</button></div>
   </form><div class="mut" id="nMsg" role="status"></div></section>
+ <section class="sh"><h2>Precios de la app</h2><div class="mut">Se muestran en la demostración (Planes y precios) y en la pestaña Taller de cada cliente.</div>
+  <div class="aviso" id="prFalta" hidden>Falta un paso en Supabase: ejecutá precios.sql en SQL Editor y recargá la página.</div>
+  <form id="fPrecios" class="wrap"><div class="wrap" id="prCampos"></div><div><button class="pri" id="prGuardar">Guardar precios</button></div></form></section>
  <section class="sh"><h2>Talleres</h2><div id="talleres" class="wrap"></div></section>
 </main>
 </div>
