@@ -74,6 +74,7 @@ button:disabled,input:disabled{opacity:.6;cursor:default}
 .brand img{max-height:200px;object-fit:contain}
 #login,#blocked,#mfa{width:min(380px,100%);margin:6vh auto;display:grid;gap:12px}#mQr img{display:block;width:220px;margin:auto;background:#fff;padding:10px;border-radius:8px}#mQr{display:grid;gap:8px}#mKey{display:block;text-align:center;word-break:break-all}#mCode{text-align:center;font-size:1.6rem;letter-spacing:.3em}#login img,#blocked img{background:#fff;border-radius:8px;padding:8px;width:100%}
 .err{color:var(--bad);min-height:1.4em}
+main details summary{cursor:pointer;font:700 1.3rem var(--d)}main details p,main details ul{margin:8px 0;max-width:75ch}main details h3{margin-top:16px}
 #lErr:empty{display:none}#login .mut{text-align:center}
 .cel{display:none}
 .staff{display:grid;grid-template-columns:minmax(0,1fr) 180px 120px auto;gap:8px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:8px}
@@ -183,7 +184,7 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
    <div class="acts">
     <button class="pri" id="otSave" type="button">Guardar orden</button>
     <button id="otPdf" type="button">Descargar PDF</button>
-    <button id="otNuevo" type="button">Nueva orden</button>
+    <button id="otNuevo" type="button">Nueva orden</button><span class="mut" id="usoOt"></span>
    </div>
   </section>
  </div>
@@ -210,11 +211,11 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
 
 <main id="v-planes" hidden class="wrap">
  <section class="sh"><h2>Planes y precios</h2><div class="planes">
-  <article class="plan"><h3>Plan A</h3><div class="precio"><span id="prA">Gs. 50.000</span><small> por mes</small></div><div>Hasta 50 presupuestos por mes</div><div class="promo" id="promoA" hidden></div>
+  <article class="plan"><h3>Plan A</h3><div class="precio"><span id="prA">Gs. 50.000</span><small> por mes</small></div><div>Hasta 50 presupuestos y 50 órdenes de trabajo por mes</div><div class="promo" id="promoA" hidden></div>
    <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/595975635770?text=Hola%2C%20quiero%20la%20app%20Car%20Crash%20con%20el%20Plan%20A">Quiero el Plan A</a></article>
-  <article class="plan"><h3>Plan B</h3><div class="precio"><span id="prB">Gs. 100.000</span><small> por mes</small></div><div>Hasta 100 presupuestos por mes</div><div class="promo" id="promoB">Pagando semestral te regalamos un mes gratis: solo pagás Gs. 500.000</div>
+  <article class="plan"><h3>Plan B</h3><div class="precio"><span id="prB">Gs. 100.000</span><small> por mes</small></div><div>Hasta 100 presupuestos y 100 órdenes de trabajo por mes</div><div class="promo" id="promoB">Pagando semestral te regalamos un mes gratis: solo pagás Gs. 500.000</div>
    <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/595975635770?text=Hola%2C%20quiero%20la%20app%20Car%20Crash%20con%20el%20Plan%20B">Quiero el Plan B</a></article>
-  <article class="plan"><h3>Plan C</h3><div class="precio"><span id="prC">Gs. 200.000</span><small> por mes</small></div><div>Presupuestos ilimitados</div><div class="promo" id="promoC">Pagando 12 meses pagás solo 10 (2 gratis): Gs. 2.000.000 el año</div>
+  <article class="plan"><h3>Plan C</h3><div class="precio"><span id="prC">Gs. 200.000</span><small> por mes</small></div><div>Presupuestos y órdenes de trabajo ilimitados</div><div class="promo" id="promoC">Pagando 12 meses pagás solo 10 (2 gratis): Gs. 2.000.000 el año</div>
    <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/595975635770?text=Hola%2C%20quiero%20la%20app%20Car%20Crash%20con%20el%20Plan%20C">Quiero el Plan C</a></article>
  </div>
  <div>Pagos y adquisición de la app: <a href="https://wa.me/595975635770" target="_blank" rel="noopener">+595 975 635770</a></div></section>
@@ -233,6 +234,69 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
   <li>Ingreso seguro con Google; cada taller ve solo sus datos.</li>
  </ul></section>
  <section class="sh"><img class="flyer" src="flyer.jpg" alt="Flyer de Car Crash Chapa y Pintura: presupuestos de chapa y pintura, WhatsApp +595 975 635770" loading="lazy"></section>
+ <section class="sh"><details id="terminos"><summary>Términos y Condiciones</summary>
+  <p>Última actualización: 14/12/2026</p>
+  <p>Bienvenido/a a Carcrashpy Estos Términos y Condiciones («Términos») regulan el acceso y uso del sitio web carcrashpy.vercel.app y de la aplicación carcrashpy.vercel.app (en conjunto, el «Servicio»), operados por CyM Integral («carcrashpy.vercel.app», «nosotros»), con domicilio en Encarnación, República del Paraguay.</p>
+  <p>Al registrarte, y utilizar el Servicio de cualquier forma, aceptás estos Términos en su totalidad. Si no estás de acuerdo, no debés utilizar la App Web carcrashpy.vercel.app/</p>
+  <h3>1. Objeto del Servicio</h3>
+  <p>carcrashpy.vercel.app es una plataforma de software que permite a Talleres de Chapa y Pintura administrar los servicios y trabajos realizados en Automóviles y Camionetas desde (carcrashpy.vercel.app).</p>
+  <h3>2. Registro y cuenta</h3>
+  <p>2.1. Para usar el Servicio de https://carcrashpy.vercel.app/ es necesario crear una cuenta, proporcionando información veraz, completa y actualizada (nombre, correo electrónico, teléfono, Ruc y demás datos que se soliciten).</p>
+  <p>2.2. Sos responsable de mantener la confidencialidad de tus credenciales de acceso y de toda actividad realizada desde tu cuenta. Notificanos de inmediato ante cualquier uso no autorizado.</p>
+  <p>2.3. Debés tener al menos 18 años o contar con capacidad legal para contratar, y usar el Servicio en representación de un negocio con existencia real.</p>
+  <h3>3. Planes, precios y pagos</h3>
+  <p>3.1. carcrashpy.vercel.app ofrece distintos planes de suscripción, cuyas características y precios están detallados en la sección «Planes y precios», disponible en carcrashpy.vercel.app/?demo. Los precios pueden expresarse en Gs.</p>
+  <p>3.2. Los pagos se procesan mediante transferencia bancaria directa. carcrashpy.vercel.app no almacena ni tiene acceso a los datos completos de tarjetas de crédito o débito de los usuarios.</p>
+  <p>3.3. Los planes se contratan por períodos (mensual, semestral o anual, según el plan) y no se renuevan automáticamente. El acceso está habilitado hasta la fecha de vencimiento, visible en la pestaña Taller; para continuar usando el Servicio se debe abonar un nuevo período.</p>
+  <p>3.4. carcrashpy.vercel.app podrá modificar los precios de los planes, notificando a los usuarios con razonable anticipación. La modificación no aplica retroactivamente a períodos ya abonados.</p>
+  <h3>4. Uso aceptable</h3>
+  <p>Al utilizar el Servicio, te comprometés a no:</p>
+  <ul><li>Publicar contenido ilícito, fraudulento, difamatorio o que infrinja derechos de terceros (incluyendo propiedad intelectual);</li><li>Utilizar el Servicio para comercializar productos o servicios prohibidos por la legislación paraguaya;</li><li>Intentar vulnerar la seguridad de la plataforma, realizar ingeniería inversa o acceder sin autorización a sistemas o datos de otros usuarios;</li><li>Usar el Servicio de forma que pueda dañar, sobrecargar o afectar su disponibilidad para otros usuarios.</li></ul>
+  <p>carcrashpy.vercel.app podrá suspender o eliminar contenido y/o cuentas que incumplan lo anterior, sin perjuicio de las acciones legales que correspondan.</p>
+  <h3>5. Propiedad intelectual</h3>
+  <p>5.1. El software, diseño, marca «carcrashpy.vercel.app», logotipos y demás elementos del Servicio son propiedad de carcrashpy.vercel.app o de sus licenciantes, y están protegidos por la legislación paraguaya de propiedad intelectual (Ley N° 1.328/98 de Derecho de Autor y Derechos Conexos, y normativa marcaria aplicable).</p>
+  <p>5.2. El contenido que cada usuario carga en Plataforma (textos, imágenes, precios, etc.) es de su exclusiva propiedad o responsabilidad. Al publicarlo en el Servicio, el usuario otorga a carcrashpy.vercel.app una licencia no exclusiva, mundial y gratuita para alojar, mostrar y distribuir ese contenido únicamente con el fin de operar el Servicio.</p>
+  <h3>6. Disponibilidad y limitación de responsabilidad</h3>
+  <p>6.1. carcrashpy.vercel.app procura mantener el Servicio disponible de forma continua, pero no garantiza operación ininterrumpida o libre de errores. Podrán existir interrupciones programadas o no programadas por mantenimiento, causas de fuerza mayor o hechos de terceros (proveedores de infraestructura, conectividad, etc.).</p>
+  <p>6.2. En la máxima medida permitida por la ley paraguaya, carcrashpy.vercel.app no será responsable por daños indirectos, lucro cesante, pérdida de datos o de oportunidades de negocio derivados del uso o la imposibilidad de uso del Servicio.</p>
+  <p>6.3. carcrashpy.vercel.app actúa como proveedor de una herramienta para gestionar presupuestos y órdenes de trabajo. No es parte de la relación entre el taller y sus clientes (aceptación de presupuestos, ejecución de trabajos, plazos, garantías, entregas y cobros). Cada taller asume la responsabilidad por ella.</p>
+  <h3>7. Suspensión y terminación</h3>
+  <p>7.1. Podés cancelar tu cuenta en cualquier momento contactando a soporte por WhatsApp al +595 975635770.</p>
+  <p>7.2. carcrashpy.vercel.app podrá suspender o dar de baja una cuenta, con o sin previo aviso, ante incumplimiento de estos Términos, falta de pago, uso fraudulento o requerimiento legal.</p>
+  <p>7.3. Dada la baja, cesa el derecho de uso del Servicio; el tratamiento de los datos remanentes se rige por la Política de Privacidad, publicada a continuación de estos Términos.</p>
+  <p>8. carcrashpy.vercel.app podrá modificar estos Términos para reflejar cambios legales, operativos o del Servicio. Las modificaciones relevantes serán notificadas por los medios de contacto registrados y/o publicadas en esta página, indicando la fecha de última actualización. El uso continuado del Servicio luego de la publicación implica la aceptación de los Términos actualizados.</p>
+  <h3>9. Ley aplicable y jurisdicción</h3>
+  <p>Estos Términos se rigen por las leyes de la República del Paraguay. Para cualquier controversia derivada de estos Términos o del Servicio, las partes se someten a la jurisdicción de los tribunales ordinarios de la ciudad de Encarnación, Paraguay, renunciando a cualquier otro fuero que pudiera corresponder.</p>
+  <h3>10. Contacto</h3>
+  <p>Ante consultas sobre estos Términos, podés escribirnos por WhatsApp al +595 975635770.</p>
+ </details></section>
+ <section class="sh"><details id="privacidad"><summary>Política de Privacidad</summary>
+  <p>Última actualización: 14/12/2026</p>
+  <p>Esta Política explica qué datos se tratan al usar carcrashpy.vercel.app (el «Servicio»), operado por CyM Integral, con domicilio en Encarnación, República del Paraguay.</p>
+  <h3>1. Qué datos se tratan</h3>
+  <p>De la cuenta: correo y datos básicos de Google usados para ingresar, nombre del taller, nombre de contacto, teléfono, dirección, ciudad y RUC.</p>
+  <p>Del taller: logo, lista de precios, nombres, teléfonos y porcentajes del personal, y los pagos registrados.</p>
+  <p>De los clientes del taller: nombre, teléfono, CI o RUC, datos del vehículo (marca, modelo, año, chapa, color, chasis y kilometraje), presupuestos, órdenes de trabajo, observaciones y fotos del daño.</p>
+  <p>El Servicio no solicita ni almacena datos de tarjetas. No ve tu contraseña de Google.</p>
+  <h3>2. Para qué se usan</h3>
+  <p>Para identificarte y autorizar el acceso, prestar las funciones de la app, controlar el plan contratado y sus cupos, brindar soporte y proteger la seguridad del Servicio. No vendemos datos ni los usamos para publicidad.</p>
+  <h3>3. Datos de los clientes del taller</h3>
+  <p>Cada taller decide qué datos de sus clientes carga y es responsable de ellos: debe informarles y contar con su autorización cuando corresponda. CyM Integral los trata solamente para prestar el Servicio al taller.</p>
+  <h3>4. Proveedores que intervienen</h3>
+  <p>Supabase (base de datos, ingreso y fotos), Vercel (alojamiento de la app) y Google (ingreso con cuenta de Google y tipografías). Estos proveedores pueden tratar datos en servidores fuera del Paraguay. Cuando enviás un presupuesto u orden por WhatsApp, el contenido pasa a ese servicio y se rige por sus condiciones.</p>
+  <h3>5. Quién puede ver los datos</h3>
+  <p>Dentro de la app, cada taller accede a sus propios presupuestos, órdenes y fotos. El administrador ve y edita los datos de las cuentas de los talleres. El operador tiene acceso técnico a la base de datos, que se limita a soporte, mantenimiento, seguridad y cumplimiento de obligaciones legales.</p>
+  <h3>6. Seguridad</h3>
+  <p>La conexión es cifrada (HTTPS), el ingreso se hace con Google y los permisos se controlan en la base de datos. Ningún sistema es totalmente seguro: protegé tu cuenta y avisanos ante cualquier uso no autorizado.</p>
+  <h3>7. Conservación y eliminación</h3>
+  <p>Los datos se conservan mientras la cuenta esté activa. Podés eliminar presupuestos y órdenes desde la app; al eliminar un presupuesto guardado también se eliminan sus fotos. Permanece un registro interno (identificador y mes) para el control de cupos y la numeración. Tras la baja de la cuenta podés pedir la eliminación de sus datos, salvo los que deban conservarse por obligación legal.</p>
+  <h3>8. Almacenamiento en tu dispositivo</h3>
+  <p>La app guarda en el navegador tu sesión y los borradores en curso. No usa cookies publicitarias.</p>
+  <h3>9. Tus derechos</h3>
+  <p>Podés pedir acceso, corrección, actualización o eliminación de tus datos, oponerte a su uso o retirar tu consentimiento, conforme a la Ley N° 7.593 de Protección de Datos Personales y demás normas paraguayas aplicables. Si sos cliente de un taller, dirigí tu pedido primero a ese taller.</p>
+  <h3>10. Cambios y contacto</h3>
+  <p>Las modificaciones se publican en esta página con la fecha de actualización. Consultas y pedidos: WhatsApp +595 975635770.</p>
+ </details></section>
 </main>
 
 <main id="v-admin" hidden class="wrap">

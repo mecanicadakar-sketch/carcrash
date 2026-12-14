@@ -39,7 +39,7 @@ function prices(){for(const [k,box] of [["jobs","#pJobs"],["acc","#pAcc"]]){$(bo
 document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{cfg[b.dataset.add].push(it("Nuevo ítem",0));saveCfg();prices()});
 
 /* plan y vencimiento de la app: los fija el administrador, el taller solo los ve */
-const CUPOS={A:"50 presupuestos por mes",B:"100 presupuestos por mes",C:"Presupuestos ilimitados"};
+const CUPOS={A:"50 presupuestos y 50 órdenes por mes",B:"100 presupuestos y 100 órdenes por mes",C:"Presupuestos y órdenes ilimitados"};
 /* valores de respaldo: los vigentes se guardan en la tabla precios y los cambia el administrador */
 const PRECIOS={A:{precio:50000,promo:""},B:{precio:100000,promo:"Pagando semestral te regalamos un mes gratis: solo pagás Gs. 500.000"},C:{precio:200000,promo:"Pagando 12 meses pagás solo 10 (2 gratis): Gs. 2.000.000 el año"}};
 const PLANES={};
@@ -112,10 +112,17 @@ function list(){plates();const box=$("#saved");box.replaceChildren();if(!saved.l
   x.onclick=async()=>{if(!seguroEliminar("el presupuesto "+nro(s)+" de "+(s.data.cliente||"Sin nombre")))return;const {error}=await sb.from("presupuestos").delete().eq("taller_id",uid).eq("id",s.id);if(error)return toast("No se pudo eliminar. Probá de nuevo.");if(s.fotos?.length)await sb.storage.from("fotos").remove(s.fotos);saved=saved.filter(y=>y.id!==s.id);if(q.id===s.id){q=fresh();draft();loadForm()}list();otOpciones()};
   const w=el("button",null,"Crear orden de trabajo"),ya=ordenes.filter(y=>y.presupuesto?.id===s.id);w.onclick=()=>{ot=freshOT();$("#otFrom").value="";tab("ordenes");cargarPresupuesto(s.id)};
   a.append(o,w,x);d.append(h,el("div","mut",[s.data.fecha,ya.length&&"Orden: "+ya.map(codigo).join(", ")].filter(Boolean).join(" · ")),a);box.append(d)}}
-async function uso(){const {data}=await sb.rpc("mi_uso");$("#uso").textContent=data?"Plan "+data.plan+": "+data.usados+(data.limite?" de "+data.limite:"")+" presupuestos este mes":""}
-let limite=false;
-const noGuardo=()=>limite?"Llegaste al límite mensual de tu plan. Escribí al +595 975 635770 para ampliarlo.":"No se pudo guardar. Revisá la conexión.";
-async function persist(){const c=clone(q);const {error}=await sb.from("presupuestos").upsert({taller_id:uid,id:c.id,datos:c,actualizado:new Date().toISOString()});limite=/LIMITE_PLAN/.test(error?.message||"");if(error)return false;uso();
+async function uso(){const {data}=await sb.rpc("mi_uso");const t=(n,que)=>data&&n!=null?"Plan "+data.plan+": "+n+(data.limite?" de "+data.limite:"")+" "+que+" este mes":"";$("#uso").textContent=t(data?.usados,"presupuestos");$("#usoOt").textContent=t(data?.ordenes,"órdenes")}
+/* un presupuesto u orden ya guardado no pasa a otro vehículo: se guarda como nuevo y gasta cupo */
+const otraChapa=(antes,x)=>!!antes&&!!plate(antes.data.chapa)&&plate(antes.data.chapa)!==plate(x.data.chapa);
+const confirmarNuevo=que=>confirm("Cambiaste la chapa. Se va a guardar como "+que+", con otro número, y cuenta en tu cupo del mes. El anterior queda como estaba.\n¿Continuar?");
+let limite=false,cancelado=false;
+const noGuardo=()=>cancelado?"No se guardó.":limite?"Llegaste al límite mensual de tu plan. Escribí al +595 975 635770 para ampliarlo.":"No se pudo guardar. Revisá la conexión.";
+/* mismo contenido con otro identificador; las fotos del original se quedan con él */
+function comoNuevo(antes){q.id="p"+Date.now();delete q.numero;if(q.fotos)q.fotos=q.fotos.filter(f=>!antes?.fotos?.includes(f))}
+async function persist(){const antes=saved.find(s=>s.id===q.id);cancelado=false;limite=false;
+ if(otraChapa(antes,q)){if(!confirmarNuevo("un presupuesto nuevo")){cancelado=true;return false}comoNuevo(antes)}
+ const c=clone(q);const {error}=await sb.from("presupuestos").upsert({taller_id:uid,id:c.id,datos:c,actualizado:new Date().toISOString()});limite=/LIMITE_PLAN/.test(error?.message||"");if(/ELIMINADO/.test(error?.message||"")){saved=saved.filter(s=>s.id!==c.id);comoNuevo(c);return persist()}if(error)return false;uso();
  const r=await sb.from("presupuestos").select("numero").eq("taller_id",uid).eq("id",c.id).maybeSingle();
  if(r.data?.numero){c.numero=r.data.numero;if(q.id===c.id){q.numero=c.numero;draft();render()}}saved=saved.filter(s=>s.id!==c.id).concat(c);list();otOpciones();return true}
 $("#save").onclick=async()=>{if(!Object.keys(q.items).length)return toast("Cargá al menos una pieza antes de guardar.");toast(await persist()?"Presupuesto "+nro(q)+" guardado":noGuardo())};
@@ -233,15 +240,23 @@ $("#otSend").onclick=e=>{const n=phone(ot.wa||ot.data.tel||"");
  if(n.length<10){e.preventDefault();return toast("Cargá el teléfono completo del cliente.")}
  e.currentTarget.href="https://wa.me/"+n+"?text="+encodeURIComponent(otText(ot))};
 
-async function otPersist(){const c=clone(ot);delete c.numero;marcar(c);
+let otFallo="";
+async function otPersist(){const c=clone(ot);delete c.numero;marcar(c);otFallo="No se pudo guardar la orden. Revisá la conexión.";
+ /* orden para otro vehículo, o que ya fue eliminada: se guarda como nueva, sin los pagos de la anterior */
+ const nueva=()=>{c.id="o"+Date.now();delete c.pagos;if(plate(saved.find(s=>s.id===c.presupuesto?.id)?.data.chapa)!==plate(c.data.chapa))delete c.presupuesto};
+ if(otraChapa(ordenes.find(x=>x.id===c.id),c)){if(!confirmarNuevo("una orden nueva")){otFallo="No se guardó.";return null}nueva()}
  /* descartar pagos de trabajos que ya no están en la orden */
  const vivos=new Set(lineas(c).map(l=>l.k));for(const k in c.pagos)if(!vivos.has(k)&&!c.pagos[k].pagado)delete c.pagos[k];
  const antes=ordenes.find(x=>x.id===c.id)?.pagos||{};for(const k in antes)if(antes[k].pagado)(c.pagos=c.pagos||{})[k]=antes[k];
- const {error}=await sb.from("ordenes").upsert({taller_id:uid,id:c.id,datos:c,actualizado:new Date().toISOString()});if(error)return null;
+ const subir=()=>sb.from("ordenes").upsert({taller_id:uid,id:c.id,datos:c,actualizado:new Date().toISOString()});
+ let {error}=await subir();
+ if(/ELIMINADO/.test(error?.message||"")){ordenes=ordenes.filter(x=>x.id!==c.id);nueva();({error}=await subir())}
+ if(error){if(/LIMITE_PLAN/.test(error.message))otFallo="Llegaste al límite mensual de órdenes de tu plan. Escribí al +595 975 635770 para ampliarlo.";return null}
+ uso();
  const r=await sb.from("ordenes").select("numero").eq("taller_id",uid).eq("id",c.id).maybeSingle();if(r.data?.numero)c.numero=r.data.numero;
  ordenes=ordenes.filter(x=>x.id!==c.id).concat(c);return c}
 $("#otSave").onclick=async e=>{const b=e.target;if(!ot.data.cliente&&!ot.data.chapa)return toast("Cargá al menos el cliente o la chapa.");if(otVacia(ot))return toast("Marcá una pieza o escribí las instrucciones del trabajo.");
- b.disabled=true;const c=await otPersist();b.disabled=false;if(!c)return toast("No se pudo guardar la orden. Revisá la conexión.");
+ b.disabled=true;const c=await otPersist();b.disabled=false;if(!c)return toast(otFallo);
  ot=freshOT();otDraft();$("#otFrom").value="";otForm();otList();list();plates();
  toast("Orden "+codigo(c)+" guardada")};
 $("#otNuevo").onclick=e=>{if(!seguro(e.target,"Nueva orden"))return;ot=freshOT();otDraft();$("#otFrom").value="";otForm()};
@@ -332,7 +347,7 @@ async function shrink(file,max,quality){const img=await createImageBitmap(file);
 async function fotos(){const box=$("#fotos"),paths=q.fotos||[],id=q.id;box.replaceChildren();if(!paths.length||!uid)return;
  const {data,error}=await sb.storage.from("fotos").createSignedUrls(paths,3600);if(error||q.id!==id)return;
  box.replaceChildren(...data.map((f,i)=>{const fig=el("figure"),a=el("a"),im=el("img"),x=el("button","x","Quitar");a.href=f.signedUrl;a.target="_blank";a.rel="noopener";im.src=f.signedUrl;im.alt="Foto "+(i+1);a.append(im);
-  x.onclick=async()=>{if(!seguroEliminar("esta foto"))return;const p=paths[i];q.fotos=q.fotos.filter(y=>y!==p);draft();if(await persist()){await sb.storage.from("fotos").remove([p])}fotos()};fig.append(a,x);return fig}))}
+  x.onclick=async()=>{if(!seguroEliminar("esta foto"))return;const p=paths[i];const era=q.id;q.fotos=q.fotos.filter(y=>y!==p);draft();if(await persist()&&q.id===era){await sb.storage.from("fotos").remove([p])}fotos()};fig.append(a,x);return fig}))}
 $("#camBtn").onclick=()=>$("#cam").click();
 $("#cam").onchange=$("#foto").onchange=async e=>{const files=[...e.target.files],target=q,owner=uid;e.target.value="";if(!files.length)return;toast("Subiendo fotos…");let fail=0;
  for(const [i,f] of files.entries()){try{const b=await(await shrink(f,1280,.82)).blob();const path=owner+"/"+target.id+"/"+Date.now()+"-"+i+".jpg";const {error}=await sb.storage.from("fotos").upload(path,b,{contentType:"image/jpeg"});if(error)throw error;target.fotos=(target.fotos||[]).concat(path)}catch{fail++}}
