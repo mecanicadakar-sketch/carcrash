@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo plano por tipo de vehículo</title>
+<link rel="stylesheet" href="plano-vehiculo.css">
+<style>
+  :root{--bg:#f4f5f7;--card:#fff;--tx:#1d2330;--su:#5b6473;--bd:#d9dde3;--ac:#d32f2f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+  header{padding:14px 16px;background:#14181f;color:#fff;font-weight:700;letter-spacing:.02em}
+  header span{color:#ff6b6b}
+  main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+  h2{margin:0 0 10px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--su)}
+  label{display:block;font-size:12px;font-weight:600;color:var(--su);margin:10px 0 4px}
+  select,input,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--tx);min-height:44px}
+  .fila{display:flex;gap:8px;margin-top:12px}
+  button.p{flex:1;min-height:44px;border:0;border-radius:10px;background:var(--ac);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  button.s{min-height:44px;padding:0 14px;border:1px solid var(--bd);border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+  #box[hidden]{display:none}
+  #box{margin-bottom:14px;padding:12px;border:2px solid var(--ac);border-radius:12px;background:#fff7f7}
+  #box h3{margin:0;font-size:16px}
+  .vacio{color:var(--su);font-size:14px;margin:4px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{padding:8px 4px;border-bottom:1px solid var(--bd);vertical-align:top}
+  td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  td button{border:0;background:none;color:var(--ac);font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
+  .tot{display:flex;justify-content:space-between;margin-top:10px;font-weight:800;font-size:17px}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>CAR CRASH <span>·</span> Plano por tipo de vehículo (demo)</header>
+<main>
+  <section class="card"><h2>Plano de inspección</h2><div id="plano"></div></section>
+  <section>
+    <div class="card" id="box" hidden>
+      <h3 id="boxTitulo"></h3>
+      <label for="trabajo">Trabajo a realizar</label>
+      <select id="trabajo"><option>Enderezado y pintura</option><option>Pintura</option><option>Reparación</option><option>Cambio de pieza</option><option>Pulido</option></select>
+      <label for="precio">Precio (Gs.)</label>
+      <input id="precio" type="number" inputmode="numeric" min="0" step="1000" placeholder="0">
+      <div class="fila"><button class="p" id="guardar">Guardar</button><button class="s" id="quitar">Quitar</button></div>
+    </div>
+    <div class="card"><h2>Zonas del presupuesto</h2><div id="lista"></div><div class="tot"><span>Total</span><span id="total">Gs. 0</span></div></div>
+  </section>
+</main>
+<script src="planos-data.js"></script>
+<script src="plano-vehiculo.js"></script>
+<script>
+  var lineas = {}, actual = null;
+  var $ = function (i) { return document.getElementById(i); };
+  var gs = function (n) { return 'Gs. ' + Math.round(n).toLocaleString('es-PY'); };
+  var plano = PlanoVehiculo.crear($('plano'), {
+    tipo: 'sedan',
+    alTocar: function (p) {
+      actual = p; $('box').hidden = false;
+      $('boxTitulo').textContent = plano.nombre(p.id);
+      var l = lineas[p.id] || {}; $('trabajo').value = l.trabajo || 'Enderezado y pintura'; $('precio').value = l.precio || '';
+      if (matchMedia('(max-width:860px)').matches) $('box').scrollIntoView({behavior:'smooth',block:'nearest'});
+    },
+    alCambiarTipo: function (tipo, descartadas) {
+      descartadas.forEach(function (id) { delete lineas[id]; });
+      if (descartadas.length) alert('Se quitaron ' + descartadas.length + ' zona(s) que no existen en este tipo de vehículo.');
+      $('box').hidden = true; render();
+    }
+  });
+  $('guardar').onclick = function () {
+    if (!actual) return;
+    lineas[actual.id] = { trabajo: $('trabajo').value, precio: +$('precio').value || 0 };
+    plano.marcar(actual.id, true); $('box').hidden = true; plano.desactivar(); render();
+  };
+  $('quitar').onclick = function () {
+    if (!actual) return;
+    delete lineas[actual.id]; plano.marcar(actual.id, false); $('box').hidden = true; plano.desactivar(); render();
+  };
+  function render() {
+    var ids = Object.keys(lineas), t = 0;
+    if (!ids.length) { $('lista').innerHTML = '<p class="vacio">Tocá una pieza del plano para agregar trabajos.</p>'; $('total').textContent = gs(0); return; }
+    var html = '<table>';
+    ids.forEach(function (id) {
+      var l = lineas[id]; t += l.precio;
+      html += '<tr><td><b>' + plano.nombre(id) + '</b><br><span class="vacio">' + l.trabajo + '</span></td><td class="n">' + gs(l.precio) + '</td><td><button data-q="' + id + '" aria-label="Quitar">×</button></td></tr>';
+    });
+    $('lista').innerHTML = html + '</table>'; $('total').textContent = gs(t);
+    $('lista').querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { var id = b.dataset.q; delete lineas[id]; plano.marcar(id, false); render(); }; });
+  }
+  render();
+</script>
+</body>
+</html>
