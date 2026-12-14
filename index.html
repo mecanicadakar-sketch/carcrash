@@ -54,6 +54,8 @@ dialog::backdrop{background:rgba(5,10,18,.55)}
 .dh{top:0;border-bottom:1px solid var(--line)}.df{bottom:0;border-top:1px solid var(--line)}
 .db{padding:12px 14px;display:grid;gap:6px}
 .work{display:grid;grid-template-columns:auto minmax(0,1fr) 130px;gap:8px;align-items:center}
+.work.cant{grid-template-columns:auto minmax(0,1fr) 52px 110px}.work.cant input[inputmode]{padding-inline:6px}
+#accBtn.has::after{content:" ✓"}
 .work label{display:block;color:var(--fg);font-size:.95rem}
 .work input[inputmode]{text-align:right;font-variant-numeric:tabular-nums}
 .price{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px;align-items:center}
@@ -132,6 +134,7 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
    <div class="chips cel" id="chipsAuto"></div>
    <div class="mut">Otras piezas y accesorios que no se ven en el dibujo:</div>
    <div class="chips" id="chips"></div>
+   <button type="button" class="pri" id="accBtn" data-id="acc">+ Agregar accesorios y repuestos</button>
   </section>
   <section class="sh">
    <h2>Detalle del presupuesto</h2>
