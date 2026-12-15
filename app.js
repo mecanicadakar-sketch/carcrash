@@ -6,9 +6,18 @@ const ACC="acc";
 const POS=["Delantero izquierdo","Delantero derecho","Trasero izquierdo","Trasero derecho"];
 const pidePos=n=>/vidrio.*puerta/i.test(n);
 /* trabajos que no corresponden a cada tipo de pieza; los trabajos que agregue el taller se muestran siempre */
-const noAplica=id=>/^(parabrisas|luneta|vid_|faro_|stop_|antiniebla)/.test(id)?/chaper|masill|soldad|pintura/i:/^(espejo|parrilla)/.test(id)?/chaper|soldad/i:null;
+const noAplica=id=>/^(parabrisas|luneta|vid_|vidrio_|faro_|stop_|luz_tras|antiniebla)/.test(id)?/chaper|masill|soldad|pintura/i:/^(espejo|parrilla)/.test(id)?/chaper|soldad/i:/^rueda/.test(id)?/chaper|masill|soldad/i:null;
 
 const NAMES=Object.fromEntries([...PARTS.map(p=>[p.id,p.n]),...EXTRA,[ACC,"Accesorios y repuestos"]]);
+const PV=window.PLANOS_VEHICULO||null;
+if(PV)for(const k in PV.planos)for(const p of PV.planos[k].paneles)if(!(p.id in NAMES))NAMES[p.id]=p.nombre;
+/* códigos de piezas del dibujo anterior -> códigos de los planos nuevos (los demás no cambian) */
+const LEG={pta_di:"puerta_del_i",pta_dd:"puerta_del_d",pta_ti:"puerta_tras_i",pta_td:"puerta_tras_d",vid_di:"vidrio_del_i",vid_dd:"vidrio_del_d",vid_ti:"vidrio_tras_i",vid_td:"vidrio_tras_d",gb_di:"guard_del_i",gb_dd:"guard_del_d",gb_ti:"guard_tras_i",par_del:"pb_del",par_tr:"pb_tras",rueda_di:"rueda_del_i",zoc_der:"zocalo_d",faro_di:"faro_i",faro_dd:"faro_d",stop_i:"luz_tras_i",stop_d:"luz_tras_d"};
+/* pasa a los códigos nuevos las piezas y los pagos de un presupuesto u orden ya guardado */
+function migrar(x){if(!x||!x.items)return x;const hechos=new Set();
+ for(const k of Object.keys(x.items)){const n=LEG[k];if(n&&!x.items[n]){x.items[n]=x.items[k];delete x.items[k];hechos.add(k)}}
+ if(x.pagos&&hechos.size)for(const k of Object.keys(x.pagos)){const [id,...r]=k.split("|");if(hechos.has(id)){x.pagos[LEG[id]+"|"+r.join("|")]=x.pagos[k];delete x.pagos[k]}}
+ return x}
 const it=(n,p)=>({n,p});
 const DEF={shop:{},staff:[],jobs:[it("Chapería (enderezado)",250000),it("Pintura completa del panel",450000),it("Pintura parcial / difuminado",250000),it("Masillado y preparación",150000),it("Desmontaje y montaje",100000),it("Pulido",80000),it("Soldadura",200000),it("Cambio de pieza (mano de obra)",150000)],
 acc:[it("Faro",600000),it("Faro antiniebla",250000),it("Espejo retrovisor",400000),it("Parrilla frontal",500000),it("Parabrisas",900000),it("Vidrio de puerta",450000),it("Luneta",800000),it("Manija",100000),it("Moldura",120000),it("Paragolpes nuevo",1200000)]};
@@ -90,13 +99,18 @@ $("#dDel").onclick=()=>{if(!seguroEliminar(cur===ACC?"todos los accesorios y rep
 $("#dClose").onclick=()=>$("#dlg").close();
 
 /* dibujo */
-for(const p of PARTS){const g=document.createElementNS("http://www.w3.org/2000/svg","polygon");g.setAttribute("points",p.p);g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-label",p.n);g.dataset.id=p.id;g.onclick=()=>open_(p.id);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open_(p.id)}};g.onpointerenter=()=>$("#hover").textContent=p.n;const t=document.createElementNS(g.namespaceURI,"title");t.textContent=p.n;g.append(t);$("#car").append(g)}
+const tipoDe=x=>PV&&PV.planos[x.tipo]?x.tipo:"sedan";
+const CHIPS=[["antiniebla","Faro antiniebla"],["otro","Otros trabajos"]];
 const chip=([id,n])=>{const b=el("button",null,n);b.type="button";b.dataset.id=id;b.onclick=()=>open_(id);return b};
-$("#chips").append(...EXTRA.map(chip));
+$("#chips").append(...CHIPS.map(chip));
 $("#accBtn").onclick=()=>open_(ACC);
-$("#chipsAuto").append(...PARTS.filter(p=>!EXTRA.some(e=>e[0]===p.id)).map(p=>chip([p.id,p.n])));
+/* plano por tipo de vehículo: al tocar una zona se abre el cuadro de trabajos de esa pieza */
+let plano=null;
+if(PV&&window.PlanoVehiculo)plano=PlanoVehiculo.crear($("#plano"),{tipo:"sedan",alTocar:p=>open_(p.id),
+ alCambiarTipo:(tipo,fuera)=>{const d=D();d.tipo=tipo;keep();paint();if(fuera.length)toast("Estas piezas no están en este plano y siguen en el detalle: "+fuera.map(k=>NAMES[k]).join(", "))}});
+$("#dlg").addEventListener("close",()=>plano&&plano.desactivar());
 
-const mark=()=>document.querySelectorAll("[data-id]").forEach(e=>e.classList.toggle("has",!!D().items[e.dataset.id]));
+const mark=()=>{const d=D();if(plano)plano.cargar({tipo:tipoDe(d),marcadas:Object.keys(d.items)});document.querySelectorAll(".chips [data-id],#accBtn").forEach(e=>e.classList.toggle("has",!!d.items[e.dataset.id]))};
 /* con la cantidad cuando es más de uno */
 const nom=i=>i.n+(i.pos?.length?" ("+i.pos.join(", ")+")":"")+(i.c>1?" x"+i.c:"");
 function detail(d,x){d.replaceChildren();const ids=Object.keys(x.items);
@@ -111,7 +125,7 @@ function autofill(doc=q,box="#fData",store=draft){const p=plate(doc.data.chapa),
  const prev=doc.auto||{},next={};
  for(const k of AUTO){const mine=doc.data[k]&&doc.data[k]!==prev[k];if(mine)continue;/* el código de color sale de la última visita que lo tenga anotado */
   const src=k==="codcolor"&&hit?lastFirst().find(s=>s.id!==doc.id&&plate(s.data.chapa)===p&&s.data.codcolor):hit;const v=src&&src.data[k]||"";if(!v&&!prev[k])continue;doc.data[k]=v;if(v)next[k]=v;$(box+"-"+k).value=v}
- doc.auto=next;store();if(hit&&Object.keys(next).length&&!Object.keys(prev).length)toast("Cliente encontrado: datos completados")}
+ if(hit&&hit.tipo&&!doc.tipo&&!Object.keys(doc.items).length){doc.tipo=hit.tipo;paint()}doc.auto=next;store();if(hit&&Object.keys(next).length&&!Object.keys(prev).length)toast("Cliente encontrado: datos completados")}
 function plates(){$("#plates").replaceChildren(...[...new Set(lastFirst().map(s=>plate(s.data.chapa)).filter(Boolean))].map(p=>{const o=el("option");o.value=p;return o}))}
 function mayus(i,obj){i.autocapitalize="characters";const up=()=>{const a=i.selectionStart,b=i.selectionEnd,v=i.value.toUpperCase();if(v!==i.value){i.value=v;i.setSelectionRange(a,b)}obj.chapa=v};i.addEventListener("input",up);if(i.value)up()}
 function loadForm(){fields($("#fData"),[...DATA.filter(d=>d[0]==="chapa"),...DATA.filter(d=>d[0]!=="chapa")],q.data,draft);const ch=$("#fData-chapa");ch.setAttribute("list","plates");ch.autocomplete="off";mayus(ch,q.data);ch.addEventListener("input",()=>autofill());plates();$("#desc").value=q.desc?fmt(q.desc):"";$("#obs").value=q.obs;$("#wa").value=q.wa||"";$("#fallback").hidden=true;render();fotos()}
@@ -146,6 +160,7 @@ async function persist(){const antes=saved.find(s=>s.id===q.id);cancelado=false;
 $("#save").onclick=async()=>{if(!Object.keys(q.items).length)return toast("Cargá al menos una pieza antes de guardar.");toast(await persist()?"Presupuesto "+nro(q)+" guardado":noGuardo())};
 let armed;$("#nuevo").onclick=e=>{const b=e.target;if(!armed&&Object.keys(q.items).length&&!saved.some(s=>s.id===q.id&&JSON.stringify(s)===JSON.stringify(q))){armed=1;b.textContent="Hay cambios sin guardar. Tocá otra vez";setTimeout(()=>{armed=0;b.textContent="Nuevo"},4000);return}armed=0;b.textContent="Nuevo";q=fresh();draft();loadForm()};
 
+$("#aOrden").onclick=()=>{const g=saved.find(s=>s.id===q.id);if(!g||JSON.stringify(g)!==JSON.stringify(q))return toast("Guardá el presupuesto antes de crear la orden.");ot=freshOT();$("#otFrom").value="";tab("ordenes");cargarPresupuesto(q.id)};
 function text(){const s=cfg.shop,d=q.data,o=["*"+(s.nombre||"Car Crash Chapa y Pintura")+"*",[s.tel,s.dir,s.ciudad].filter(Boolean).join(" · "),""];if(nro(q))o.push("*Presupuesto "+nro(q)+"*");
  for(const [k,t] of DATA)if(d[k])o.push(t+": "+d[k]);
  for(const id in q.items){o.push("","*"+NAMES[id]+"* — "+gs(sub(q.items[id])));for(const x of q.items[id])o.push("• "+nom(x)+": "+gs(x.p*x.c))}
@@ -163,11 +178,11 @@ $("#send").onclick=e=>{const n=phone(q.wa||q.data.tel||"");
 /* imagen del presupuesto */
 const fileName=ext=>"presupuesto "+(q.numero?nro(q)+" ":"")+(q.data.chapa||q.data.fecha||"").replace(/[^\w -]/g,"")+"."+ext;
 function download(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-async function draw(doc=q,txt=text()){const img=new Image();img.src="auto.jpg";await img.decode();
+async function draw(doc=q,txt=text()){const P=PV.planos[tipoDe(doc)],img=new Image();img.src=P.img;try{await img.decode()}catch{await new Promise(r=>{img.onload=img.onerror=r})}
  const lines=txt.split("\n"),W=1000,c=document.createElement("canvas"),g=c.getContext("2d"),out=[];g.font="22px Barlow, sans-serif";
  for(const l of lines){let cur="";const bold=l.startsWith("*"),clean=l.replace(/\*/g,"");for(const w of clean.split(" ")){if(g.measureText(cur+" "+w).width>W-100&&cur){out.push([cur,bold]);cur=w}else cur=cur?cur+" "+w:w}out.push([cur,bold])}
- const logo=$("#logo"),has=!$(".brand").hidden;if(has)await logo.decode();const lw=480,lh=has?Math.round(lw*logo.naturalHeight/logo.naturalWidth):0,top=lh+40,ih=616;c.width=W;c.height=out.length*31+ih+top+80;g.fillStyle="#fff";g.fillRect(0,0,W,c.height);
- if(has)g.drawImage(logo,(W-lw)/2,20,lw,lh);g.drawImage(img,100,top,800,ih);g.save();g.translate(100,top);g.scale(800/631,800/631);g.fillStyle="rgba(20,98,196,.45)";for(const p of PARTS)if(doc.items[p.id]){g.beginPath();p.p.split(" ").forEach((s,i)=>{const[x,y]=s.split(",");g[i?"lineTo":"moveTo"](+x,+y)});g.closePath();g.fill()}g.restore();
+ const logo=$("#logo"),has=!$(".brand").hidden;if(has)await logo.decode();const lw=480,lh=has?Math.round(lw*logo.naturalHeight/logo.naturalWidth):0,top=lh+40,ih=760,dw=Math.round(ih*P.w/P.h);c.width=W;c.height=out.length*31+ih+top+80;g.fillStyle="#fff";g.fillRect(0,0,W,c.height);
+ if(has)g.drawImage(logo,(W-lw)/2,20,lw,lh);const x0=Math.round((W-dw)/2);g.drawImage(img,x0,top,dw,ih);g.save();g.translate(x0,top);g.scale(dw/P.w,dw/P.w);g.fillStyle="rgba(211,47,47,.5)";for(const p of P.paneles)if(doc.items[p.id])g.fill(new Path2D(p.d),"evenodd");g.restore();
  g.fillStyle="#1b2027";out.forEach(([l,b],i)=>{g.font=(b?"600 24px":"22px")+" Barlow, sans-serif";g.fillText(l,50,top+ih+50+i*31)});
  c.firstLine=top+ih+26;return c}
 const jpeg=c=>new Promise(r=>c.toBlob(r,"image/jpeg",.9));
@@ -227,7 +242,7 @@ function otForm(){fields($("#oData"),[...OTDATA.filter(d=>d[0]==="chapa"),...OTD
  $("#otEstado").value=ot.estado;pintar($("#otEstado"));$("#otEntrega").value=ot.entrega||"";$("#otDesc").value=ot.desc?fmt(ot.desc):"";$("#otObs").value=ot.obs;$("#otPrecios").checked=ot.precios!==false;otOpciones();otRender()}
 /* copia datos y trabajos; la orden queda independiente del presupuesto */
 function cargarPresupuesto(id){const p=saved.find(s=>s.id===id);if(!p)return;
- ot.data={...clone(p.data),fecha:ot.data.fecha||today()};ot.items=clone(p.items);ot.desc=p.desc||0;ot.obs=p.obs||"";ot.wa=p.wa||"";delete ot.auto;ot.pagos=Object.fromEntries(Object.entries(ot.pagos||{}).filter(([,p])=>p.pagado));ot.presupuesto={id:p.id,numero:p.numero};otDraft();otForm();
+ ot.data={...clone(p.data),fecha:ot.data.fecha||today()};ot.items=clone(p.items);ot.desc=p.desc||0;ot.obs=p.obs||"";ot.wa=p.wa||"";delete ot.auto;ot.pagos=Object.fromEntries(Object.entries(ot.pagos||{}).filter(([,p])=>p.pagado));if(p.tipo)ot.tipo=p.tipo;else delete ot.tipo;ot.presupuesto={id:p.id,numero:p.numero};otDraft();otForm();
  const ya=ordenes.find(x=>x.id!==ot.id&&x.presupuesto?.id===p.id);toast(ya?"Atención: este presupuesto ya tiene la orden "+codigo(ya):"Presupuesto "+nro(p)+" cargado")}
 const otVacia=x=>!Object.keys(x.items).length&&!x.obs.trim();
 const otCambios=()=>{const g=ordenes.find(x=>x.id===ot.id);return g?JSON.stringify(g)!==JSON.stringify(ot):!otVacia(ot)||OTDATA.some(([k])=>k!=="fecha"&&ot.data[k])};
@@ -445,9 +460,9 @@ async function start(session){
  const w=await sb.from("ordenes").select("datos,numero").eq("taller_id",id);
  uid=id;admin=a.data===true;vence=row.vence||null;plan=row.plan||null;
  cfg=Object.assign(clone(DEF),row.config||{});if(!cfg.shop.nombre)cfg.shop.nombre=row.nombre;
- saved=p.data.map(x=>({...x.datos,numero:x.numero}));q=ls.get("draft:"+uid)||fresh();
+ saved=p.data.map(x=>migrar({...x.datos,numero:x.numero}));q=migrar(ls.get("draft:"+uid))||fresh();
  /* si todavía no se creó la tabla de órdenes, el resto de la app sigue funcionando */
- ordenes=w.error?[]:w.data.map(x=>conEstado({...x.datos,numero:x.numero}));ot=conEstado(ls.get("ot:"+uid)||freshOT());$("#otFalta").hidden=!w.error;
+ ordenes=w.error?[]:w.data.map(x=>migrar(conEstado({...x.datos,numero:x.numero})));ot=migrar(conEstado(ls.get("ot:"+uid)||freshOT()));$("#otFalta").hidden=!w.error;
  $("#t-admin").hidden=!admin;tab("hoja");all();$("#sync").textContent="";show("app");uso();if(admin){talleres();preciosAdmin()}}
 async function logout(){await flush();if(uid){ls.del("draft:"+uid);ls.del("ot:"+uid)}await sb.auth.signOut({scope:"local"})}
 $("#out").onclick=$("#bOut").onclick=$("#mOut").onclick=logout;
@@ -459,7 +474,7 @@ function demo(){
  q={id:"demo",numero:1,data:{fecha:today(),cliente:"Cliente de ejemplo",tel:"0981 000 000",marca:"Toyota",modelo:"Corolla",anio:"2018",chapa:"ABC 123",color:"Rojo"},items:{capo:[{type:"t",n:"Chapería (enderezado)",p:250000,c:1},{type:"t",n:"Pintura completa del panel",p:450000,c:1}],acc:[{type:"a",n:"Paragolpes nuevo",p:1200000,c:1}]},desc:0,obs:""};
  admin=false;all();
  $("#t-admin").hidden=$("#t-lista").hidden=true;$("#t-planes").hidden=$("#demoBar").hidden=false;
- document.querySelectorAll("#fData input,#wa,#v-precios input,#v-precios button,#v-taller input,#v-taller button,#save,#copy,#png,#pdf,#pdfSend,#nuevo,#foto,#camBtn,#oData input,#otSave,#otPdf,#otNuevo,#otFrom,#staffAdd,#pgVer,#pgDesde,#pgHasta").forEach(e=>e.disabled=true);
+ document.querySelectorAll("#fData input,#wa,#v-precios input,#v-precios button,#v-taller input,#v-taller button,#save,#aOrden,#copy,#png,#pdf,#pdfSend,#nuevo,#foto,#camBtn,#oData input,#otSave,#otPdf,#otNuevo,#otFrom,#staffAdd,#pgVer,#pgDesde,#pgHasta").forEach(e=>e.disabled=true);
  $("#otSend").removeAttribute("href");$("#otSend").onclick=()=>toast("En la demostración no se envían órdenes.");
  const s=$("#send");s.removeAttribute("href");s.style.opacity=".6";s.onclick=()=>toast("En la demostración no se envían presupuestos.");
  $("#verPlanes").onclick=()=>{tab("planes");$("#nav").scrollIntoView()};

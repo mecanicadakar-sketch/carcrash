@@ -1,0 +1,39 @@
+/* Plano interactivo de vehículo — Car Crash */
+.pv{--pv-acento:#d32f2f;--pv-acento-suave:rgba(211,47,47,.16);--pv-acento-fuerte:rgba(211,47,47,.5);--pv-activo:#1565c0;--pv-borde:#d9dde3;--pv-texto:#1d2330;--pv-suave:#5b6473;--pv-fondo:#fff;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--pv-texto)}
+.pv *{box-sizing:border-box}
+.pv-tipos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.pv-tipo{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 6px;border:2px solid var(--pv-borde);border-radius:12px;background:var(--pv-fondo);color:var(--pv-texto);cursor:pointer;font:inherit;font-size:13px;font-weight:600;min-height:44px;transition:border-color .15s,box-shadow .15s}
+.pv-tipo img{width:100%;max-width:64px;height:56px;object-fit:contain;pointer-events:none}
+.pv-tipo:hover{border-color:#aab1bd}
+.pv-tipo[aria-pressed="true"]{border-color:var(--pv-acento);box-shadow:0 0 0 3px var(--pv-acento-suave)}
+.pv-tipo:focus-visible,.pv-zona:focus-visible{outline:3px solid var(--pv-activo);outline-offset:2px}
+.pv-lienzo{position:relative;padding:22px 26px;background:var(--pv-fondo);border:1px solid var(--pv-borde);border-radius:14px}
+.pv-lado{position:absolute;font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--pv-suave);text-transform:uppercase;pointer-events:none}
+.pv-lado-sup{top:5px;left:50%;transform:translateX(-50%)}
+.pv-lado-inf{bottom:5px;left:50%;transform:translateX(-50%)}
+.pv-lado-izq{left:6px;top:50%;transform:translateY(-50%) rotate(-90deg);transform-origin:left top;margin-top:44px}
+.pv-lado-der{right:6px;top:50%;transform:translateY(-50%) rotate(90deg);transform-origin:right top;margin-top:44px}
+.pv-escena{position:relative;width:100%;margin:0 auto}
+.pv-escena img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.pv-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.pv-zona{fill:transparent;stroke:none;cursor:pointer;transition:fill .12s;-webkit-tap-highlight-color:transparent}
+.pv-zona:hover{fill:var(--pv-acento-suave)}
+.pv-zona.pv-marcada{fill:var(--pv-acento-fuerte)}
+.pv-zona.pv-activa{stroke:var(--pv-activo);stroke-width:3;vector-effect:non-scaling-stroke;fill:rgba(21,101,192,.28)}
+.pv-zona.pv-marcada.pv-activa{fill:var(--pv-acento-fuerte)}
+.pv-num circle{fill:#fff;stroke:#2b3140;stroke-width:1.2}
+.pv-num text{font-weight:700;fill:#2b3140;text-anchor:middle;dominant-baseline:central;font-family:inherit}
+.pv-num.pv-marcada circle{fill:var(--pv-acento);stroke:#8e1b1b}
+.pv-num.pv-marcada text{fill:#fff}
+.pv-aviso{min-height:22px;margin:8px 2px 0;font-size:13px;color:var(--pv-suave)}
+.pv-aviso b{color:var(--pv-texto)}
+.pv-leyenda{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 16px;font-size:13px}
+.pv-leyenda h4{grid-column:1/-1;margin:10px 0 2px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--pv-suave)}
+.pv-leyenda button{display:flex;gap:8px;align-items:center;width:100%;padding:7px 6px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:36px}
+.pv-leyenda button:hover{background:var(--pv-acento-suave)}
+.pv-leyenda .pv-n{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid #2b3140;font-size:11px;font-weight:700}
+.pv-leyenda .pv-marcada .pv-n{background:var(--pv-acento);border-color:#8e1b1b;color:#fff}
+.pv-leyenda .pv-marcada{font-weight:700}
+@media (max-width:520px){.pv-lienzo{padding:20px 20px}.pv-tipo{font-size:12px}.pv-tipo img{height:44px}}
+@media (prefers-color-scheme:dark){.pv-lienzo{background:#fff}}

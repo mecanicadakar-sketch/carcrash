@@ -1,0 +1,31 @@
+Car Crash - actualización del 15/12/2026
+
+Copiá TODO el contenido de este zip a la carpeta de tu proyecto (reemplazando index.html y app.js),
+y subilo a GitHub. Vercel lo publica solo. No hace falta ningún cambio en Supabase.
+
+Archivos
+  index.html, app.js                  actualizados
+  plano-vehiculo.js / .css            componente del plano (el que ya tenías)
+  planos-data.js                      zonas tocables de los 4 planos
+  planos/sedan.jpg, suv.jpg, minivan.jpg, pickup.jpg   los dibujos
+
+No cambian: config.js, supabase.js, logo.jpg, auto.jpg, flyer.jpg, favicons/, manifest.webmanifest y los .sql.
+(auto.jpg ya no se usa; podés dejarlo o borrarlo).
+
+Qué cambia en la app
+  - Arriba del dibujo se elige el tipo de vehículo: Sedán, SUV, Minivan o Pickup.
+    Al tocar una zona se abre el cuadro de trabajos de esa pieza, como antes.
+  - Las piezas cargadas se pintan de rojo y tienen número; debajo hay la lista de piezas por grupo
+    (útil en el celular).
+  - El tipo de vehículo se guarda con el presupuesto y la orden, y el plano sale en la imagen y el PDF.
+  - Al escribir una chapa ya registrada se completan también los datos y el tipo de vehículo.
+  - La orden de trabajo copia del presupuesto los datos, el tipo de vehículo, las piezas y los trabajos.
+  - Botón "Crear orden de trabajo" dentro del Presupuesto (el presupuesto debe estar guardado).
+  - En el plano, el lado izquierdo del dibujo es el lado DERECHO del vehículo (frente hacia abajo).
+
+Presupuestos y órdenes anteriores
+  Las piezas del dibujo anterior se pasan solas a las piezas nuevas (por ejemplo "Puerta delantera izq."
+  sigue siendo esa puerta), incluidos los pagos al personal. Los presupuestos viejos se abren con el
+  plano de Sedán; si eran de otro vehículo, elegí el tipo arriba del dibujo.
+  Las piezas que no existen en los planos nuevos (frente/soporte radiador, panel trasero, parantes)
+  siguen en el detalle del presupuesto, pero ya no se tocan en el dibujo.

@@ -3,8 +3,12 @@
 <title>Car Crash · Presupuestos</title>
 <link rel="icon" href="favicons/favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="favicons/favicon-32x32.png">
 <link rel="apple-touch-icon" href="favicons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
-<style>body{margin:0}[hidden]{display:none!important}
+<link rel="stylesheet" href="plano-vehiculo.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>body{margin:0}
+/* plano de vehículo: colores de la app y tamaño */
+.pv{--pv-acento:var(--acc)}.pv-tipo{color:#1d2330}.pv-lienzo .pv-escena{max-width:480px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pv{--pv-texto:var(--fg);--pv-suave:var(--mut);--pv-borde:var(--line)}}
+:root[data-theme="dark"] .pv{--pv-texto:var(--fg);--pv-suave:var(--mut);--pv-borde:var(--line)}[hidden]{display:none!important}
 /* hoja de taller: auto a la izquierda, detalle y total a la derecha */
 :root{--bg:#eceef1;--sheet:#fff;--fg:#1b2027;--mut:#626b76;--line:#d5d9df;--acc:#c8141c;--on:#fff;--bad:#b3261e;--d:"Barlow Condensed",sans-serif;--b:"Barlow",system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13161a;--sheet:#1c2127;--fg:#e8ebef;--mut:#99a2ad;--line:#333b45;--acc:#ff5a5f;--on:#1a0305;--bad:#ff8a80;color-scheme:dark}}
@@ -129,10 +133,7 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
  <div class="cols">
   <section class="sh" id="carCard">
    <h2>Tocá la pieza dañada</h2>
-   <div class="stage"><svg id="car" viewBox="0 0 631 486"><image href="auto.jpg" width="631" height="486"/></svg></div>
-   <div class="mut" id="hover">Las piezas cargadas quedan pintadas de azul.</div>
-   <div class="mut cel">O elegí la pieza del auto por su nombre:</div>
-   <div class="chips cel" id="chipsAuto"></div>
+   <div id="plano"></div>
    <div class="mut">Otras piezas y accesorios que no se ven en el dibujo:</div>
    <div class="chips" id="chips"></div>
    <button type="button" class="pri" id="accBtn" data-id="acc">+ Agregar accesorios y repuestos</button>
@@ -156,6 +157,7 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
     <button id="pdfSend">Enviar PDF</button>
     <button id="pdf">Descargar PDF</button>
     <button id="png">Descargar imagen</button>
+    <button id="aOrden">Crear orden de trabajo</button>
     <button id="nuevo">Nuevo</button>
    </div>
    <textarea id="fallback" rows="8" hidden readonly></textarea>
@@ -229,6 +231,7 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
   <li>Precios fijos de tu taller, que se completan solos.</li>
   <li>Descuentos y total calculados automáticamente.</li>
   <li>Datos del cliente y del vehículo, con autocompletado por chapa.</li>
+  <li>Plano del vehículo según el tipo: sedán, SUV, minivan o pickup, con numeración de piezas.</li>
   <li>Fotos del daño, desde la cámara del celular o la galería.</li>
   <li>Envío por WhatsApp, copia del texto o descarga como imagen.</li>
   <li>Presupuestos guardados, para abrirlos y corregirlos.</li>
@@ -326,4 +329,4 @@ select[class^=est-] option{background:var(--sheet);color:var(--fg)}
 </dialog>
 <div id="toast" hidden role="status"></div>
 
-<script src="supabase.js"></script><script src="config.js"></script><script src="app.js"></script></body></html>
+<script src="supabase.js"></script><script src="config.js"></script><script src="planos-data.js"></script><script src="plano-vehiculo.js"></script><script src="app.js"></script></body></html>
